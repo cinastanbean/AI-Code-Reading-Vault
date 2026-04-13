@@ -1,0 +1,663 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenClaw v2026.2.12 架构分析报告</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: #FFFFFF;
+        }
+        .card {
+            background-color: white;
+            border: 1px solid #E5E7EB;
+            border-radius: 1.25rem; /* 20px */
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            overflow: hidden;
+            position: relative;
+        }
+        .card:hover {
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+            transform: translateY(-2px);
+        }
+        .highlight-gradient-blue {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0), rgba(59, 130, 246, 0.05));
+        }
+        .highlight-gradient-purple {
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0), rgba(139, 92, 246, 0.05));
+        }
+        .highlight-gradient-green {
+            background: linear-gradient(135deg, rgba(34, 197, 94, 0), rgba(34, 197, 94, 0.05));
+        }
+        .highlight-gradient-orange {
+            background: linear-gradient(135deg, rgba(249, 115, 22, 0), rgba(249, 115, 22, 0.05));
+        }
+        .highlight-gradient-red {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0), rgba(239, 68, 68, 0.05));
+        }
+        .highlight-gradient-cyan {
+            background: linear-gradient(135deg, rgba(22, 163, 74, 0), rgba(22, 163, 74, 0.05));
+        }
+        .lobster-cycle {
+            animation: lobsterRotate 20s linear infinite;
+        }
+        @keyframes lobsterRotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .flow-line {
+            position: relative;
+        }
+        .flow-line::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            right: -1.5rem;
+            width: 1rem;
+            height: 1px;
+            background-color: #E5E7EB;
+            transform: translateY(-50%);
+        }
+        .flow-line:last-child::after {
+            display: none;
+        }
+    </style>
+</head>
+<body class="bg-white">
+    <div class="max-w-7xl mx-auto p-4 md:p-8">
+        <!-- 标题区域 -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 md:gap-6 mb-6">
+            <div class="card md:col-span-4 p-8 flex flex-col justify-center relative">
+                <div class="absolute top-0 left-0 w-full h-full highlight-gradient-blue"></div>
+                <div class="relative">
+                    <div class="flex items-center gap-4">
+                        <div class="bg-blue-500 text-white p-3 rounded-lg">
+                            <i class="fa-solid fa-claw-marks text-2xl"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-3xl md:text-4xl font-bold text-gray-900">OpenClaw v2026.2.12</h1>
+                            <p class="text-xl text-gray-600 mt-1">架构分析报告</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 架构概览 -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 md:gap-6 mb-6">
+            <div class="card md:col-span-2 p-6 flex flex-col justify-between relative">
+                <div class="absolute top-0 left-0 w-full h-full highlight-gradient-purple"></div>
+                <div class="relative">
+                    <h2 class="text-xl font-bold text-gray-900 mb-4">系统架构设计理念</h2>
+                    <p class="text-gray-700 mb-4">OpenClaw v2026.2.12 是一个开源的 AI Agent 运行时框架，核心理念是"Headless Agent, Omni-Channel Interface"（无头智能体，全渠道接口）。</p>
+                    <div class="flex items-center gap-3">
+                        <div class="bg-purple-100 text-purple-800 px-3 py-1 rounded-full text-sm font-medium">微内核</div>
+                        <div class="bg-purple-100 text-purple-800 px-3 py-1 rounded-full text-sm font-medium">插件化</div>
+                        <div class="bg-purple-100 text-purple-800 px-3 py-1 rounded-full text-sm font-medium">分布式</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card md:col-span-2 p-6 flex flex-col justify-center items-center text-center relative">
+                <div class="absolute top-0 left-0 w-full h-full highlight-gradient-green"></div>
+                <div class="relative">
+                    <p class="text-6xl font-bold text-green-600 mb-2">40+</p>
+                    <p class="text-lg text-gray-700 font-medium">安全漏洞修复</p>
+                    <p class="text-sm text-gray-500 mt-1">以安全强化和可靠性提升为核心目标</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 核心组件架构 -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 md:gap-6 mb-6">
+            <div class="card md:col-span-4 p-6 relative">
+                <div class="absolute top-0 left-0 w-full h-full highlight-gradient-cyan"></div>
+                <div class="relative">
+                    <h2 class="text-xl font-bold text-gray-900 mb-6">核心组件架构</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <!-- 网关层 -->
+                        <div class="bg-cyan-50 p-4 rounded-lg border border-cyan-200 flex flex-col items-center text-center">
+                            <div class="bg-cyan-500 text-white p-3 rounded-full mb-3">
+                                <i class="fa-solid fa-network-wired text-xl"></i>
+                            </div>
+                            <h3 class="font-bold text-gray-900 mb-2">网关层</h3>
+                            <p class="text-sm text-gray-600">Gateway作为系统的"大脑"和"交通枢纽"，是基于Node.js v22+构建的常驻后台进程</p>
+                        </div>
+                        
+                        <!-- 智能体层 -->
+                        <div class="bg-cyan-50 p-4 rounded-lg border border-cyan-200 flex flex-col items-center text-center">
+                            <div class="bg-cyan-500 text-white p-3 rounded-full mb-3">
+                                <i class="fa-solid fa-robot text-xl"></i>
+                            </div>
+                            <h3 class="font-bold text-gray-900 mb-2">智能体层</h3>
+                            <p class="text-sm text-gray-600">采用创新的Lobster智能体循环模式，包含思考、执行、观察、反馈四个核心步骤</p>
+                        </div>
+                        
+                        <!-- 节点层 -->
+                        <div class="bg-cyan-50 p-4 rounded-lg border border-cyan-200 flex flex-col items-center text-center">
+                            <div class="bg-cyan-500 text-white p-3 rounded-full mb-3">
+                                <i class="fa-solid fa-server text-xl"></i>
+                            </div>
+                            <h3 class="font-bold text-gray-900 mb-2">节点层</h3>
+                            <p class="text-sm text-gray-600">提供分布式能力扩展机制，任何设备都可以作为节点接入并声明自己的能力</p>
+                        </div>
+                        
+                        <!-- 渠道层 -->
+                        <div class="bg-cyan-50 p-4 rounded-lg border border-cyan-200 flex flex-col items-center text-center">
+                            <div class="bg-cyan-500 text-white p-3 rounded-full mb-3">
+                                <i class="fa-solid fa-comments text-xl"></i>
+                            </div>
+                            <h3 class="font-bold text-gray-900 mb-2">渠道层</h3>
+                            <p class="text-sm text-gray-600">支持超过20种通信平台的接入，包括WhatsApp、Telegram、Discord、飞书、微信等</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 技术栈选择 -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 md:gap-6 mb-6">
+            <div class="card md:col-span-2 p-6 flex flex-col justify-center relative">
+                <div class="absolute top-0 left-0 w-full h-full highlight-gradient-orange"></div>
+                <div class="relative">
+                    <h2 class="text-xl font-bold text-gray-900 mb-4">技术栈选择</h2>
+                    <div class="flex items-center gap-4 mb-4">
+                        <div class="bg-orange-100 text-orange-800 p-3 rounded-lg">
+                            <i class="fa-brands fa-typescript text-3xl"></i>
+                        </div>
+                        <div>
+                            <p class="text-2xl font-bold text-gray-900">TypeScript (Node.js)</p>
+                            <p class="text-sm text-gray-600">完全使用TypeScript编写，使用Vitest进行测试</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card md:col-span-2 p-6 flex flex-col justify-center relative">
+                <div class="absolute top-0 left-0 w-full h-full highlight-gradient-orange"></div>
+                <div class="relative">
+                    <h3 class="text-lg font-bold text-gray-900 mb-3">技术考量</h3>
+                    <ul class="space-y-2">
+                        <li class="flex items-start gap-2">
+                            <i class="fa-solid fa-check-circle text-orange-500 mt-1"></i>
+                            <span class="text-gray-700">性能与并发优势：Node.js的事件循环机制适合高并发</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <i class="fa-solid fa-check-circle text-orange-500 mt-1"></i>
+                            <span class="text-gray-700">类型安全：TypeScript提供静态类型系统</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <i class="fa-solid fa-check-circle text-orange-500 mt-1"></i>
+                            <span class="text-gray-700">生态系统支持：丰富的npm包生态系统</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lobster智能体循环 -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 md:gap-6 mb-6">
+            <div class="card md:col-span-4 p-6 relative">
+                <div class="absolute top-0 left-0 w-full h-full highlight-gradient-purple"></div>
+                <div class="relative">
+                    <h2 class="text-xl font-bold text-gray-900 mb-6 text-center">Lobster智能体循环模式</h2>
+                    <div class="flex justify-center items-center relative">
+                        <div class="w-80 h-80 relative">
+                            <!-- 圆形背景 -->
+                            <div class="absolute inset-0 rounded-full border-2 border-purple-200"></div>
+                            
+                            <!-- 循环箭头 -->
+                            <div class="absolute inset-0 flex items-center justify-center lobster-cycle">
+                                <i class="fa-solid fa-arrow-right-long text-purple-300 text-2xl"></i>
+                            </div>
+                            
+                            <!-- 四个阶段 -->
+                            <div class="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
+                                <div class="bg-purple-500 text-white p-3 rounded-full shadow-lg">
+                                    <i class="fa-solid fa-brain text-xl"></i>
+                                </div>
+                                <p class="text-sm font-medium text-center mt-2">思考</p>
+                                <p class="text-xs text-gray-500 text-center">Think</p>
+                            </div>
+                            
+                            <div class="absolute top-1/2 right-0 transform translate-x-1/2 -translate-y-1/2">
+                                <div class="bg-purple-500 text-white p-3 rounded-full shadow-lg">
+                                    <i class="fa-solid fa-gears text-xl"></i>
+                                </div>
+                                <p class="text-sm font-medium text-center mt-2">执行</p>
+                                <p class="text-xs text-gray-500 text-center">Act</p>
+                            </div>
+                            
+                            <div class="absolute bottom-0 left-1/2 transform -translate-x-1/2 translate-y-1/2">
+                                <div class="bg-purple-500 text-white p-3 rounded-full shadow-lg">
+                                    <i class="fa-solid fa-eye text-xl"></i>
+                                </div>
+                                <p class="text-sm font-medium text-center mt-2">观察</p>
+                                <p class="text-xs text-gray-500 text-center">Observe</p>
+                            </div>
+                            
+                            <div class="absolute top-1/2 left-0 transform -translate-x-1/2 -translate-y-1/2">
+                                <div class="bg-purple-500 text-white p-3 rounded-full shadow-lg">
+                                    <i class="fa-solid fa-comment-dots text-xl"></i>
+                                </div>
+                                <p class="text-sm font-medium text-center mt-2">反馈</p>
+                                <p class="text-xs text-gray-500 text-center">Reflect</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 任务调度模块 -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 md:gap-6 mb-6">
+            <div class="card md:col-span-4 p-6 relative">
+                <div class="absolute top-0 left-0 w-full h-full highlight-gradient-blue"></div>
+                <div class="relative">
+                    <h2 class="text-xl font-bold text-gray-900 mb-6">任务调度模块</h2>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <div>
+                            <h3 class="text-lg font-bold text-gray-900 mb-4">调度架构设计</h3>
+                            <p class="text-gray-700 mb-4">OpenClaw实现了一套完整的多层次任务编排与调度系统，采用多队列+优先级调度器模型，而非单一FIFO队列。</p>
+                            
+                            <h4 class="font-bold text-gray-900 mb-2">核心调度组件</h4>
+                            <div class="space-y-2">
+                                <div class="flex items-center gap-2">
+                                    <div class="w-2 h-2 bg-blue-500 rounded-full"></div>
+                                    <span class="text-gray-700">ClawFlow：Flow身份管理、状态追踪</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <div class="w-2 h-2 bg-blue-500 rounded-full"></div>
+                                    <span class="text-gray-700">Lobster DSL：声明式工作流定义</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <div class="w-2 h-2 bg-blue-500 rounded-full"></div>
+                                    <span class="text-gray-700">ACPX：AI自主决策的动态任务编排</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <div class="w-2 h-2 bg-blue-500 rounded-full"></div>
+                                    <span class="text-gray-700">Task Registry：后台任务注册、状态管理</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <h3 class="text-lg font-bold text-gray-900 mb-4">车道式队列机制</h3>
+                            <p class="text-gray-700 mb-4">采用创新的Lane（车道）队列机制，核心设计理念是"默认串行、显式并行"。</p>
+                            
+                            <div class="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                                <h4 class="font-bold text-gray-900 mb-2">命令通道</h4>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div class="bg-white p-2 rounded border border-blue-200">
+                                        <p class="font-medium text-blue-800">Main</p>
+                                        <p class="text-xs text-gray-600">主通道 - 串行执行</p>
+                                    </div>
+                                    <div class="bg-white p-2 rounded border border-blue-200">
+                                        <p class="font-medium text-blue-800">Cron</p>
+                                        <p class="text-xs text-gray-600">Cron通道 - 定时任务</p>
+                                    </div>
+                                    <div class="bg-white p-2 rounded border border-blue-200">
+                                        <p class="font-medium text-blue-800">Subagent</p>
+                                        <p class="text-xs text-gray-600">子代理通道</p>
+                                    </div>
+                                    <div class="bg-white p-2 rounded border border-blue-200">
+                                        <p class="font-medium text-blue-800">Nested</p>
+                                        <p class="text-xs text-gray-600">嵌套通道</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 并发控制机制 -->
+                    <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                        <h3 class="text-lg font-bold text-gray-900 mb-3">并发控制机制</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                            <div class="bg-white p-3 rounded border border-gray-200 text-center">
+                                <p class="font-medium text-gray-900">ClawFlow</p>
+                                <p class="text-sm text-gray-600">线性优先，流程内步骤串行</p>
+                            </div>
+                            <div class="bg-white p-3 rounded border border-gray-200 text-center">
+                                <p class="font-medium text-gray-900">Lobster</p>
+                                <p class="text-sm text-gray-600">管道内串行，可启动多个独立管道</p>
+                            </div>
+                            <div class="bg-white p-3 rounded border border-gray-200 text-center">
+                                <p class="font-medium text-gray-900">ACPX</p>
+                                <p class="text-sm text-gray-600">Session内串行，Session间并行</p>
+                            </div>
+                            <div class="bg-white p-3 rounded border border-gray-200 text-center">
+                                <p class="font-medium text-gray-900">Command Queue</p>
+                                <p class="text-sm text-gray-600">通道内串行，通道间并行</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 记忆管理模块 -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 md:gap-6 mb-6">
+            <div class="card md:col-span-2 p-6 relative">
+                <div class="absolute top-0 left-0 w-full h-full highlight-gradient-green"></div>
+                <div class="relative">
+                    <h2 class="text-xl font-bold text-gray-900 mb-4">记忆管理模块</h2>
+                    <p class="text-gray-700 mb-4">采用文件优先（File-First）的记忆管理方法，以Markdown文件作为事实来源，使用两层内存设计来平衡短期上下文和长期知识。</p>
+                    
+                    <div class="space-y-4">
+                        <div class="bg-green-50 p-4 rounded-lg border border-green-200">
+                            <h3 class="font-bold text-gray-900 mb-2">短期内存（每日日志）</h3>
+                            <p class="text-sm text-gray-700">位置：<code class="bg-white px-1 py-0.5 rounded text-xs">memory/YYYY-MM-DD.md</code></p>
+                            <p class="text-sm text-gray-700 mt-1">仅追加文件，捕获日常活动、决策和上下文</p>
+                        </div>
+                        
+                        <div class="bg-green-50 p-4 rounded-lg border border-green-200">
+                            <h3 class="font-bold text-gray-900 mb-2">持久内存（精选知识）</h3>
+                            <p class="text-sm text-gray-700">位置：<code class="bg-white px-1 py-0.5 rounded text-xs">MEMORY.md</code></p>
+                            <p class="text-sm text-gray-700 mt-1">精选的长期内存文件，包含重要决策和偏好</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card md:col-span-2 p-6 relative">
+                <div class="absolute top-0 left-0 w-full h-full highlight-gradient-green"></div>
+                <div class="relative">
+                    <h3 class="text-lg font-bold text-gray-900 mb-4">混合搜索机制</h3>
+                    <p class="text-gray-700 mb-4">使用混合搜索（BM25 + 向量）结合两种互补的检索方法。</p>
+                    
+                    <div class="space-y-3">
+                        <div class="bg-white p-3 rounded-lg border border-green-200">
+                            <div class="flex items-center gap-2 mb-2">
+                                <i class="fa-solid fa-brain text-green-600"></i>
+                                <h4 class="font-medium text-gray-900">向量搜索（语义相似性）</h4>
+                            </div>
+                            <p class="text-sm text-gray-600">使用通过sqlite-vec扩展存储在SQLite中的嵌入进行余弦相似性计算，适合概念匹配。</p>
+                        </div>
+                        
+                        <div class="bg-white p-3 rounded-lg border border-green-200">
+                            <div class="flex items-center gap-2 mb-2">
+                                <i class="fa-solid fa-search text-green-600"></i>
+                                <h4 class="font-medium text-gray-900">BM25搜索（词汇匹配）</h4>
+                            </div>
+                            <p class="text-sm text-gray-600">使用SQLite的FTS5（全文搜索）虚拟表，适合精确token匹配。</p>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4 bg-green-100 p-3 rounded-lg">
+                        <p class="text-sm font-medium text-green-800">混合合并算法：70%向量 + 30%文本</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 工具调用模块 -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 md:gap-6 mb-6">
+            <div class="card md:col-span-4 p-6 relative">
+                <div class="absolute top-0 left-0 w-full h-full highlight-gradient-orange"></div>
+                <div class="relative">
+                    <h2 class="text-xl font-bold text-gray-900 mb-6">工具调用模块</h2>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                        <div>
+                            <h3 class="text-lg font-bold text-gray-900 mb-4">三层工具架构</h3>
+                            <div class="space-y-3">
+                                <div class="bg-orange-50 p-3 rounded-lg border border-orange-200">
+                                    <p class="font-medium text-orange-800">第一层：内置工具</p>
+                                    <p class="text-sm text-gray-700">read、write、edit、exec、glob、browser、web、grep等</p>
+                                </div>
+                                <div class="bg-orange-50 p-3 rounded-lg border border-orange-200">
+                                    <p class="font-medium text-orange-800">第二层：Skills插件</p>
+                                    <p class="text-sm text-gray-700">通过npm包安装，如gmail.*、calendar.*、github.*等</p>
+                                </div>
+                                <div class="bg-orange-50 p-3 rounded-lg border border-orange-200">
+                                    <p class="font-medium text-orange-800">第三层：MCP Server</p>
+                                    <p class="text-sm text-gray-700">基于MCP协议，动态发现，即插即用</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="md:col-span-2">
+                            <h3 class="text-lg font-bold text-gray-900 mb-4">工具调用流程</h3>
+                            <div class="flex items-center justify-between">
+                                <div class="flex flex-col items-center text-center w-1/5">
+                                    <div class="bg-orange-500 text-white p-3 rounded-full mb-2">
+                                        <i class="fa-solid fa-play text-sm"></i>
+                                    </div>
+                                    <p class="text-sm font-medium">PENDING</p>
+                                    <p class="text-xs text-gray-500">调用发起</p>
+                                </div>
+                                
+                                <div class="flex flex-col items-center text-center w-1/5">
+                                    <div class="bg-orange-500 text-white p-3 rounded-full mb-2">
+                                        <i class="fa-solid fa-key text-sm"></i>
+                                    </div>
+                                    <p class="text-sm font-medium">APPROVAL</p>
+                                    <p class="text-xs text-gray-500">等待授权</p>
+                                </div>
+                                
+                                <div class="flex flex-col items-center text-center w-1/5">
+                                    <div class="bg-orange-500 text-white p-3 rounded-full mb-2">
+                                        <i class="fa-solid fa-cog text-sm"></i>
+                                    </div>
+                                    <p class="text-sm font-medium">EXECUTING</p>
+                                    <p class="text-xs text-gray-500">执行中</p>
+                                </div>
+                                
+                                <div class="flex flex-col items-center text-center w-1/5">
+                                    <div class="bg-orange-500 text-white p-3 rounded-full mb-2">
+                                        <i class="fa-solid fa-check text-sm"></i>
+                                    </div>
+                                    <p class="text-sm font-medium">COMPLETED</p>
+                                    <p class="text-xs text-gray-500">执行完成</p>
+                                </div>
+                                
+                                <div class="flex flex-col items-center text-center w-1/5">
+                                    <div class="bg-orange-500 text-white p-3 rounded-full mb-2">
+                                        <i class="fa-solid fa-times text-sm"></i>
+                                    </div>
+                                    <p class="text-sm font-medium">FAILED</p>
+                                    <p class="text-xs text-gray-500">执行失败</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 安全控制机制 -->
+                    <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                        <h3 class="text-lg font-bold text-gray-900 mb-3">安全控制机制</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div class="bg-white p-3 rounded border border-gray-200">
+                                <h4 class="font-medium text-gray-900 mb-2">权限检查</h4>
+                                <p class="text-sm text-gray-600">通过agent.tools.allow配置控制Agent可调用的工具，deny始终优先于allow</p>
+                            </div>
+                            <div class="bg-white p-3 rounded border border-gray-200">
+                                <h4 class="font-medium text-gray-900 mb-2">审批机制</h4>
+                                <p class="text-sm text-gray-600">风险分级：low（自动放行）、medium（需要Approval）、high（强制Approval）</p>
+                            </div>
+                            <div class="bg-white p-3 rounded border border-gray-200">
+                                <h4 class="font-medium text-gray-900 mb-2">沙盒隔离</h4>
+                                <p class="text-sm text-gray-600">终端命令默认在Docker容器中执行，实现文件系统与网络隔离</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 系统执行流程 -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 md:gap-6 mb-6">
+            <div class="card md:col-span-4 p-6 relative">
+                <div class="absolute top-0 left-0 w-full h-full highlight-gradient-purple"></div>
+                <div class="relative">
+                    <h2 class="text-xl font-bold text-gray-900 mb-6">典型任务执行流程</h2>
+                    
+                    <div class="flex items-center justify-between">
+                        <!-- 步骤1 -->
+                        <div class="flex flex-col items-center text-center w-1/6 flow-line">
+                            <div class="bg-purple-500 text-white p-4 rounded-full mb-3">
+                                <i class="fa-solid fa-receive text-lg"></i>
+                            </div>
+                            <h3 class="font-bold text-gray-900 text-sm mb-1">接收与标准化</h3>
+                            <p class="text-xs text-gray-600">渠道适配器接收消息，转换为内部统一格式</p>
+                        </div>
+                        
+                        <!-- 步骤2 -->
+                        <div class="flex flex-col items-center text-center w-1/6 flow-line">
+                            <div class="bg-purple-500 text-white p-4 rounded-full mb-3">
+                                <i class="fa-solid fa-route text-lg"></i>
+                            </div>
+                            <h3 class="font-bold text-gray-900 text-sm mb-1">路由与排队</h3>
+                            <p class="text-xs text-gray-600">Gateway将消息分发到专属的"会话"队列中</p>
+                        </div>
+                        
+                        <!-- 步骤3 -->
+                        <div class="flex flex-col items-center text-center w-1/6 flow-line">
+                            <div class="bg-purple-500 text-white p-4 rounded-full mb-3">
+                                <i class="fa-solid fa-brain text-lg"></i>
+                            </div>
+                            <h3 class="font-bold text-gray-900 text-sm mb-1">Agent处理</h3>
+                            <p class="text-xs text-gray-600">动态拼接提示词，调用大模型API</p>
+                        </div>
+                        
+                        <!-- 步骤4 -->
+                        <div class="flex flex-col items-center text-center w-1/6 flow-line">
+                            <div class="bg-purple-500 text-white p-4 rounded-full mb-3">
+                                <i class="fa-solid fa-wrench text-lg"></i>
+                            </div>
+                            <h3 class="font-bold text-gray-900 text-sm mb-1">工具调用</h3>
+                            <p class="text-xs text-gray-600">系统执行相应工具，如音频转录、文件读取等</p>
+                        </div>
+                        
+                        <!-- 步骤5 -->
+                        <div class="flex flex-col items-center text-center w-1/6 flow-line">
+                            <div class="bg-purple-500 text-white p-4 rounded-full mb-3">
+                                <i class="fa-solid fa-sync-alt text-lg"></i>
+                            </div>
+                            <h3 class="font-bold text-gray-900 text-sm mb-1">循环与反馈</h3>
+                            <p class="text-xs text-gray-600">Agent再次调用模型，生成下一步指令</p>
+                        </div>
+                        
+                        <!-- 步骤6 -->
+                        <div class="flex flex-col items-center text-center w-1/6">
+                            <div class="bg-purple-500 text-white p-4 rounded-full mb-3">
+                                <i class="fa-solid fa-save text-lg"></i>
+                            </div>
+                            <h3 class="font-bold text-gray-900 text-sm mb-1">持久化</h3>
+                            <p class="text-xs text-gray-600">完整的交互记录保存为.jsonl文件</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 架构设计总结 -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 md:gap-6">
+            <div class="card md:col-span-4 p-6 relative">
+                <div class="absolute top-0 left-0 w-full h-full highlight-gradient-blue"></div>
+                <div class="relative">
+                    <h2 class="text-xl font-bold text-gray-900 mb-6">架构设计总结</h2>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <h3 class="text-lg font-bold text-gray-900 mb-4">核心设计原则</h3>
+                            <div class="space-y-3">
+                                <div class="flex items-start gap-3">
+                                    <div class="bg-blue-100 text-blue-800 p-2 rounded-full mt-1">
+                                        <i class="fa-solid fa-layer-group text-sm"></i>
+                                    </div>
+                                    <div>
+                                        <p class="font-medium text-gray-900">分层解耦</p>
+                                        <p class="text-sm text-gray-600">各层之间通过标准接口通信，降低耦合度</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-start gap-3">
+                                    <div class="bg-blue-100 text-blue-800 p-2 rounded-full mt-1">
+                                        <i class="fa-solid fa-shield-halved text-sm"></i>
+                                    </div>
+                                    <div>
+                                        <p class="font-medium text-gray-900">安全纵深</p>
+                                        <p class="text-sm text-gray-600">权限控制、审批机制、沙盒隔离、审计日志</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-start gap-3">
+                                    <div class="bg-blue-100 text-blue-800 p-2 rounded-full mt-1">
+                                        <i class="fa-solid fa-puzzle-piece text-sm"></i>
+                                    </div>
+                                    <div>
+                                        <p class="font-medium text-gray-900">插件化扩展</p>
+                                        <p class="text-sm text-gray-600">内置工具、Skills插件、MCP协议</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-start gap-3">
+                                    <div class="bg-blue-100 text-blue-800 p-2 rounded-full mt-1">
+                                        <i class="fa-solid fa-database text-sm"></i>
+                                    </div>
+                                    <div>
+                                        <p class="font-medium text-gray-900">本地优先</p>
+                                        <p class="text-sm text-gray-600">所有数据默认存储在本地设备，支持离线模式</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <h3 class="text-lg font-bold text-gray-900 mb-4">技术创新点</h3>
+                            <div class="space-y-3">
+                                <div class="flex items-start gap-3">
+                                    <div class="bg-blue-100 text-blue-800 p-2 rounded-full mt-1">
+                                        <i class="fa-solid fa-road text-sm"></i>
+                                    </div>
+                                    <div>
+                                        <p class="font-medium text-gray-900">Lane队列机制</p>
+                                        <p class="text-sm text-gray-600">解决了传统异步编程中的竞态条件问题</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-start gap-3">
+                                    <div class="bg-blue-100 text-blue-800 p-2 rounded-full mt-1">
+                                        <i class="fa-solid fa-memory text-sm"></i>
+                                    </div>
+                                    <div>
+                                        <p class="font-medium text-gray-900">混合记忆系统</p>
+                                        <p class="text-sm text-gray-600">结合向量搜索的语义理解和BM25的精确匹配</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-start gap-3">
+                                    <div class="bg-blue-100 text-blue-800 p-2 rounded-full mt-1">
+                                        <i class="fa-solid fa-layer-group text-sm"></i>
+                                    </div>
+                                    <div>
+                                        <p class="font-medium text-gray-900">三层工具架构</p>
+                                        <p class="text-sm text-gray-600">满足不同场景的扩展需求</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-start gap-3">
+                                    <div class="bg-blue-100 text-blue-800 p-2 rounded-full mt-1">
+                                        <i class="fa-solid fa-stream text-sm"></i>
+                                    </div>
+                                    <div>
+                                        <p class="font-medium text-gray-900">统一任务流管理</p>
+                                        <p class="text-sm text-gray-600">将多种执行体纳入统一管理</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
