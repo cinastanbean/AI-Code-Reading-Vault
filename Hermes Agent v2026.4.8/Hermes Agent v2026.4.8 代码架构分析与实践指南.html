@@ -1,0 +1,809 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hermes Agent v2026.4.8 代码架构分析与实践指南</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #FFFFFF;
+        }
+        .card {
+            background-color: white;
+            border: 1px solid #E5E7EB;
+            border-radius: 1.25rem; /* 20px */
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            overflow: hidden;
+            position: relative;
+        }
+        .card:hover {
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+        }
+        .highlight-gradient-blue {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0), rgba(59, 130, 246, 0.05));
+        }
+        .highlight-gradient-purple {
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0), rgba(139, 92, 246, 0.05));
+        }
+        .highlight-gradient-green {
+            background: linear-gradient(135deg, rgba(34, 197, 94, 0), rgba(34, 197, 94, 0.05));
+        }
+        .highlight-gradient-amber {
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0), rgba(245, 158, 11, 0.05));
+        }
+        .highlight-gradient-rose {
+            background: linear-gradient(135deg, rgba(244, 63, 94, 0), rgba(244, 63, 94, 0.05));
+        }
+        .highlight-gradient-cyan {
+            background: linear-gradient(135deg, rgba(6, 182, 212, 0), rgba(6, 182, 212, 0.05));
+        }
+        .highlight-gradient-slate {
+            background: linear-gradient(135deg, rgba(100, 116, 139, 0), rgba(100, 116, 139, 0.05));
+        }
+        .bg-gradient-blue {
+            background: linear-gradient(135deg, #3B82F6, #1D4ED8);
+        }
+        .bg-gradient-purple {
+            background: linear-gradient(135deg, #8B5CF6, #7C3AED);
+        }
+        .bg-gradient-green {
+            background: linear-gradient(135deg, #22C55E, #16A34A);
+        }
+        .bg-gradient-amber {
+            background: linear-gradient(135deg, #F59E0B, #D97706);
+        }
+        .bg-gradient-rose {
+            background: linear-gradient(135deg, #F43F5E, #E11D48);
+        }
+        .bg-gradient-cyan {
+            background: linear-gradient(135deg, #06B6D4, #0891B2);
+        }
+        .text-shadow {
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        .font-mono-custom {
+            font-family: 'JetBrains Mono', monospace;
+        }
+    </style>
+</head>
+<body class="bg-white">
+    <div class="max-w-7xl mx-auto p-4 md:p-8">
+        <!-- 标题区域 -->
+        <div class="card md:col-span-4 p-8 mb-6 flex flex-col justify-center items-center text-center relative">
+            <div class="absolute top-0 left-0 w-full h-full highlight-gradient-blue"></div>
+            <div class="relative z-10">
+                <h1 class="text-4xl md:text-6xl font-bold text-gray-800 mb-4 text-shadow">
+                    Hermes Agent <span class="text-blue-600">v2026.4.8</span>
+                </h1>
+                <p class="text-xl md:text-2xl text-gray-600 max-w-4xl">
+                    代码架构分析与实践指南
+                </p>
+                <div class="mt-6 flex items-center justify-center space-x-4 text-sm text-gray-500">
+                    <div class="flex items-center">
+                        <i class="fa-solid fa-calendar mr-2"></i>
+                        <span>2026年4月8日发布</span>
+                    </div>
+                    <div class="flex items-center">
+                        <i class="fa-solid fa-code-branch mr-2"></i>
+                        <span>v0.8.0 "智能版本"</span>
+                    </div>
+                    <div class="flex items-center">
+                        <i class="fa-solid fa-building mr-2"></i>
+                        <span>Nous Research</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 md:gap-6">
+            <!-- 版本亮点卡片 -->
+            <div class="card md:col-span-2 p-6 flex flex-col relative">
+                <div class="absolute top-0 left-0 w-full h-full highlight-gradient-purple"></div>
+                <div class="relative z-10">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4 flex items-center">
+                        <i class="fa-solid fa-star text-purple-500 mr-3"></i>
+                        版本特性与更新亮点
+                    </h2>
+                    <div class="space-y-4">
+                        <div class="bg-purple-50 p-4 rounded-lg border border-purple-100">
+                            <h3 class="font-bold text-purple-800 mb-2 flex items-center">
+                                <i class="fa-solid fa-brain mr-2"></i>
+                                Google AI Studio (Gemini) 原生支持
+                            </h3>
+                            <p class="text-purple-700 text-sm">
+                                提供直接访问Gemini模型的能力，包含自动模型注册表集成以实现跨提供商的实时上下文长度检测。
+                            </p>
+                        </div>
+                        <div class="bg-purple-50 p-4 rounded-lg border border-purple-100">
+                            <h3 class="font-bold text-purple-800 mb-2 flex items-center">
+                                <i class="fa-solid fa-sync-alt mr-2"></i>
+                                实时模型切换功能
+                            </h3>
+                            <p class="text-purple-700 text-sm">
+                                允许用户在会话中随时从CLI、Telegram、Discord、Slack或任何网关平台切换模型和提供商。
+                            </p>
+                        </div>
+                        <div class="bg-purple-50 p-4 rounded-lg border border-purple-100">
+                            <h3 class="font-bold text-purple-800 mb-2 flex items-center">
+                                <i class="fa-solid fa-cogs mr-2"></i>
+                                自优化GPT/Codex工具使用指导
+                            </h3>
+                            <p class="text-purple-700 text-sm">
+                                通过自动化行为基准测试诊断并修复了GPT和Codex工具调用中的5个失败模式，显著提高了OpenAI模型的可靠性。
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 技术栈卡片 -->
+            <div class="card md:col-span-2 p-6 flex flex-col relative">
+                <div class="absolute top-0 left-0 w-full h-full highlight-gradient-green"></div>
+                <div class="relative z-10">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4 flex items-center">
+                        <i class="fa-solid fa-layer-group text-green-500 mr-3"></i>
+                        技术架构选型
+                    </h2>
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="bg-green-50 p-4 rounded-lg border border-green-100">
+                                <h3 class="font-bold text-green-800 mb-2 flex items-center">
+                                    <i class="fa-solid fa-microchip mr-2"></i>
+                                    AI模型接口层
+                                </h3>
+                                <ul class="text-green-700 text-sm space-y-1">
+                                    <li>• OpenAI API (>=2.21.0)</li>
+                                    <li>• Anthropic API (>=0.39.0)</li>
+                                </ul>
+                            </div>
+                            <div class="bg-green-50 p-4 rounded-lg border border-green-100">
+                                <h3 class="font-bold text-green-800 mb-2 flex items-center">
+                                    <i class="fa-solid fa-wrench mr-2"></i>
+                                    工具调用层
+                                </h3>
+                                <ul class="text-green-700 text-sm space-y-1">
+                                    <li>• httpx (>=0.28.1)</li>
+                                    <li>• rich (>=14.3.3)</li>
+                                    <li>• tenacity (>=9.1.4)</li>
+                                </ul>
+                            </div>
+                            <div class="bg-green-50 p-4 rounded-lg border border-green-100">
+                                <h3 class="font-bold text-green-800 mb-2 flex items-center">
+                                    <i class="fa-solid fa-terminal mr-2"></i>
+                                    交互界面层
+                                </h3>
+                                <ul class="text-green-700 text-sm space-y-1">
+                                    <li>• prompt_toolkit (>=3.0.52)</li>
+                                    <li>• 多行编辑支持</li>
+                                </ul>
+                            </div>
+                            <div class="bg-green-50 p-4 rounded-lg border border-green-100">
+                                <h3 class="font-bold text-green-800 mb-2 flex items-center">
+                                    <i class="fa-solid fa-database mr-2"></i>
+                                    持久化存储
+                                </h3>
+                                <ul class="text-green-700 text-sm space-y-1">
+                                    <li>• SQLite + FTS5</li>
+                                    <li>• 全文搜索功能</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 设计理念卡片 -->
+            <div class="card md:col-span-4 p-6 flex flex-col relative">
+                <div class="absolute top-0 left-0 w-full h-full highlight-gradient-amber"></div>
+                <div class="relative z-10">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4 flex items-center">
+                        <i class="fa-solid fa-lightbulb text-amber-500 mr-3"></i>
+                        设计理念与架构哲学
+                    </h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="bg-amber-50 p-5 rounded-lg border border-amber-100">
+                            <div class="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center mb-4">
+                                <i class="fa-solid fa-robot text-amber-600 text-xl"></i>
+                            </div>
+                            <h3 class="font-bold text-amber-800 mb-2">自改进AI代理</h3>
+                            <p class="text-amber-700 text-sm">
+                                代理能够从经验中创建技能，在使用过程中持续改进，并实现跨会话的知识累积。
+                            </p>
+                        </div>
+                        <div class="bg-amber-50 p-5 rounded-lg border border-amber-100">
+                            <div class="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center mb-4">
+                                <i class="fa-solid fa-recycle text-amber-600 text-xl"></i>
+                            </div>
+                            <h3 class="font-bold text-amber-800 mb-2">单一代理持久循环</h3>
+                            <p class="text-amber-700 text-sm">
+                                所有入口点最终都汇聚到核心的AIAgent类，避免了多代理编排的复杂性，确保了执行的可预测性。
+                            </p>
+                        </div>
+                        <div class="bg-amber-50 p-5 rounded-lg border border-amber-100">
+                            <div class="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center mb-4">
+                                <i class="fa-solid fa-puzzle-piece text-amber-600 text-xl"></i>
+                            </div>
+                            <h3 class="font-bold text-amber-800 mb-2">模块化设计原则</h3>
+                            <p class="text-amber-700 text-sm">
+                                将复杂性拆解为可插拔的模块，让进化过程自然发生，支持在任意基础设施上运行。
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 整体架构概览 -->
+            <div class="card md:col-span-4 p-6 flex flex-col relative">
+                <div class="absolute top-0 left-0 w-full h-full highlight-gradient-blue"></div>
+                <div class="relative z-10">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6 flex items-center">
+                        <i class="fa-solid fa-sitemap text-blue-500 mr-3"></i>
+                        整体架构概览
+                    </h2>
+                    
+                    <!-- 架构层次图 -->
+                    <div class="space-y-4">
+                        <!-- 扩展层 -->
+                        <div class="bg-blue-50 p-4 rounded-lg border border-blue-100">
+                            <div class="flex items-center mb-2">
+                                <div class="w-3 h-3 bg-blue-500 rounded-full mr-3"></div>
+                                <h3 class="font-bold text-blue-800">扩展层 (Extension Layer)</h3>
+                            </div>
+                            <p class="text-blue-700 text-sm ml-6">
+                                插件系统实现功能扩展，支持用户自定义工具、记忆提供者、生命周期钩子等
+                            </p>
+                        </div>
+                        
+                        <!-- 存储层 -->
+                        <div class="bg-blue-50 p-4 rounded-lg border border-blue-100">
+                            <div class="flex items-center mb-2">
+                                <div class="w-3 h-3 bg-blue-500 rounded-full mr-3"></div>
+                                <h3 class="font-bold text-blue-800">存储层 (Storage Layer)</h3>
+                            </div>
+                            <div class="ml-6 space-y-2">
+                                <div class="text-blue-700 text-sm">
+                                    <span class="font-semibold">会话存储:</span> SQLite + FTS5 实现持久化会话管理
+                                </div>
+                                <div class="text-blue-700 text-sm">
+                                    <span class="font-semibold">工具后端:</span> 6种终端后端、5种浏览器后端、4种Web后端
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 核心引擎层 -->
+                        <div class="bg-blue-50 p-4 rounded-lg border border-blue-100">
+                            <div class="flex items-center mb-2">
+                                <div class="w-3 h-3 bg-blue-500 rounded-full mr-3"></div>
+                                <h3 class="font-bold text-blue-800">核心引擎层 (Core Engine Layer)</h3>
+                            </div>
+                            <div class="ml-6 space-y-2">
+                                <div class="text-blue-700 text-sm">
+                                    <span class="font-semibold">Prompt Builder:</span> 动态组装系统提示
+                                </div>
+                                <div class="text-blue-700 text-sm">
+                                    <span class="font-semibold">Provider Resolution:</span> 运行时提供商解析
+                                </div>
+                                <div class="text-blue-700 text-sm">
+                                    <span class="font-semibold">Tool Dispatch:</span> 管理工具调用分发
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 入口层 -->
+                        <div class="bg-blue-50 p-4 rounded-lg border border-blue-100">
+                            <div class="flex items-center mb-2">
+                                <div class="w-3 h-3 bg-blue-500 rounded-full mr-3"></div>
+                                <h3 class="font-bold text-blue-800">入口层 (Entry Layer)</h3>
+                            </div>
+                            <p class="text-blue-700 text-sm ml-6">
+                                CLI、网关、ACP适配器、批处理运行器、API服务器
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AIAgent核心引擎 -->
+            <div class="card md:col-span-2 p-6 flex flex-col relative">
+                <div class="absolute top-0 left-0 w-full h-full highlight-gradient-rose"></div>
+                <div class="relative z-10">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4 flex items-center">
+                        <i class="fa-solid fa-heart text-rose-500 mr-3"></i>
+                        AIAgent核心引擎
+                    </h2>
+                    <div class="bg-rose-50 p-4 rounded-lg border border-rose-100 mb-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="font-bold text-rose-800">run_agent.py</span>
+                            <span class="text-rose-600 text-sm">~9,200 lines</span>
+                        </div>
+                        <p class="text-rose-700 text-sm">
+                            实现了一个同步、有状态的执行循环，负责协调所有核心功能的执行。
+                        </p>
+                    </div>
+                    <div class="space-y-3">
+                        <div class="flex items-start">
+                            <div class="w-6 h-6 bg-rose-100 rounded-full flex items-center justify-center mt-0.5 mr-3 flex-shrink-0">
+                                <i class="fa-solid fa-keyboard text-rose-600 text-xs"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-rose-800 text-sm">输入处理</h3>
+                                <p class="text-rose-700 text-xs">生成任务ID并加载会话历史</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start">
+                            <div class="w-6 h-6 bg-rose-100 rounded-full flex items-center justify-center mt-0.5 mr-3 flex-shrink-0">
+                                <i class="fa-solid fa-file-alt text-rose-600 text-xs"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-rose-800 text-sm">Prompt构建</h3>
+                                <p class="text-rose-700 text-xs">通过prompt_builder.py注入SOUL.md、MEMORY.md、USER.md等</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start">
+                            <div class="w-6 h-6 bg-rose-100 rounded-full flex items-center justify-center mt-0.5 mr-3 flex-shrink-0">
+                                <i class="fa-solid fa-comments text-rose-600 text-xs"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-rose-800 text-sm">模型调用</h3>
+                                <p class="text-rose-700 text-xs">支持400+种模型，自动适配三种API模式</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start">
+                            <div class="w-6 h-6 bg-rose-100 rounded-full flex items-center justify-center mt-0.5 mr-3 flex-shrink-0">
+                                <i class="fa-solid fa-cogs text-rose-600 text-xs"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-rose-800 text-sm">工具分发</h3>
+                                <p class="text-rose-700 text-xs">通过registry.py注册的48个工具和40个工具集进行调用</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start">
+                            <div class="w-6 h-6 bg-rose-100 rounded-full flex items-center justify-center mt-0.5 mr-3 flex-shrink-0">
+                                <i class="fa-solid fa-save text-rose-600 text-xs"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-rose-800 text-sm">执行与持久化</h3>
+                                <p class="text-rose-700 text-xs">将工具结果回写SQLite并触发记忆管理和技能创建</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 记忆管理系统 -->
+            <div class="card md:col-span-2 p-6 flex flex-col relative">
+                <div class="absolute top-0 left-0 w-full h-full highlight-gradient-cyan"></div>
+                <div class="relative z-10">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4 flex items-center">
+                        <i class="fa-solid fa-brain text-cyan-500 mr-3"></i>
+                        记忆管理系统
+                    </h2>
+                    <div class="bg-cyan-50 p-4 rounded-lg border border-cyan-100 mb-4">
+                        <h3 class="font-bold text-cyan-800 mb-2">MemoryManager 中央协调器</h3>
+                        <p class="text-cyan-700 text-sm">
+                            确保内置提供者始终作为第一个注册且不可移除，同时只允许一个外部提供者注册。
+                        </p>
+                    </div>
+                    <div class="space-y-3">
+                        <div class="bg-cyan-50 p-3 rounded-lg border border-cyan-100">
+                            <h3 class="font-bold text-cyan-800 text-sm mb-1">MEMORY.md</h3>
+                            <p class="text-cyan-700 text-xs">存储环境事实、项目约定、解决方案和经验教训</p>
+                        </div>
+                        <div class="bg-cyan-50 p-3 rounded-lg border border-cyan-100">
+                            <h3 class="font-bold text-cyan-800 text-sm mb-1">USER.md</h3>
+                            <p class="text-cyan-700 text-xs">保存用户偏好、沟通风格和个人信息</p>
+                        </div>
+                        <div class="bg-cyan-50 p-3 rounded-lg border border-cyan-100">
+                            <h3 class="font-bold text-cyan-800 text-sm mb-1">会话搜索</h3>
+                            <p class="text-cyan-700 text-xs">支持FTS5全文搜索和LLM摘要</p>
+                        </div>
+                        <div class="bg-cyan-50 p-3 rounded-lg border border-cyan-100">
+                            <h3 class="font-bold text-cyan-800 text-sm mb-1">可插拔外部记忆</h3>
+                            <p class="text-cyan-700 text-xs">支持Honcho等扩展</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 工具调用与调度系统 -->
+            <div class="card md:col-span-4 p-6 flex flex-col relative">
+                <div class="absolute top-0 left-0 w-full h-full highlight-gradient-slate"></div>
+                <div class="relative z-10">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4 flex items-center">
+                        <i class="fa-solid fa-tools text-slate-500 mr-3"></i>
+                        工具调用与调度系统
+                    </h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <div class="bg-slate-50 p-4 rounded-lg border border-slate-100 mb-4">
+                                <h3 class="font-bold text-slate-800 mb-2 flex items-center">
+                                    <i class="fa-solid fa-warehouse mr-2"></i>
+                                    中央注册表模式
+                                </h3>
+                                <p class="text-slate-700 text-sm">
+                                    由tools/registry.py实现，包含48个注册工具和40个工具集。每个工具文件在导入时自动调用registry.register()方法进行注册。
+                                </p>
+                            </div>
+                            <div class="bg-slate-50 p-4 rounded-lg border border-slate-100">
+                                <h3 class="font-bold text-slate-800 mb-2 flex items-center">
+                                    <i class="fa-solid fa-cogs mr-2"></i>
+                                    ToolRegistry类
+                                </h3>
+                                <p class="text-slate-700 text-sm">
+                                    作为单例注册表，负责收集工具模式和处理器。每个注册的工具包含名称、工具集归属、JSON模式定义、处理函数等元数据。
+                                </p>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="bg-slate-50 p-4 rounded-lg border border-slate-100 mb-4">
+                                <h3 class="font-bold text-slate-800 mb-2 flex items-center">
+                                    <i class="fa-solid fa-code-branch mr-2"></i>
+                                    工具调用流程
+                                </h3>
+                                <ol class="text-slate-700 text-sm space-y-1 list-decimal list-inside">
+                                    <li>通过model_tools.py实现轻量级编排</li>
+                                    <li>支持工具参数的自动类型转换</li>
+                                    <li>将LLM返回的字符串参数转换为正确的类型</li>
+                                    <li>处理整数、数字、布尔值和联合类型</li>
+                                </ol>
+                            </div>
+                            <div class="bg-slate-50 p-4 rounded-lg border border-slate-100">
+                                <h3 class="font-bold text-slate-800 mb-2 flex items-center">
+                                    <i class="fa-solid fa-shield-alt mr-2"></i>
+                                    安全检查机制
+                                </h3>
+                                <ul class="text-slate-700 text-sm space-y-1 list-disc list-inside">
+                                    <li>危险命令检测</li>
+                                    <li>路径遍历防护</li>
+                                    <li>输入验证</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 提示构建与上下文管理 -->
+            <div class="card md:col-span-4 p-6 flex flex-col relative">
+                <div class="absolute top-0 left-0 w-full h-full highlight-gradient-purple"></div>
+                <div class="relative z-10">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4 flex items-center">
+                        <i class="fa-solid fa-file-signature text-purple-500 mr-3"></i>
+                        提示构建与上下文管理
+                    </h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="bg-purple-50 p-4 rounded-lg border border-purple-100">
+                            <h3 class="font-bold text-purple-800 mb-2 flex items-center">
+                                <i class="fa-solid fa-puzzle-piece mr-2"></i>
+                                Prompt Builder系统
+                            </h3>
+                            <p class="text-purple-700 text-sm mb-3">
+                                动态组装系统提示，整合多个信息源。
+                            </p>
+                            <ul class="text-purple-700 text-xs space-y-1">
+                                <li>• 身份信息 (SOUL.md)</li>
+                                <li>• 记忆内容 (MEMORY.md, USER.md)</li>
+                                <li>• 技能指令</li>
+                                <li>• 上下文文件 (.hermes.md, AGENTS.md)</li>
+                                <li>• 工具使用指导</li>
+                                <li>• 模型特定指令</li>
+                            </ul>
+                        </div>
+                        <div class="bg-purple-50 p-4 rounded-lg border border-purple-100">
+                            <h3 class="font-bold text-purple-800 mb-2 flex items-center">
+                                <i class="fa-solid fa-compress-arrows-alt mr-2"></i>
+                                Context Compressor
+                            </h3>
+                            <p class="text-purple-700 text-sm mb-3">
+                                智能的上下文压缩算法，采用四阶段处理流程。
+                            </p>
+                            <ol class="text-purple-700 text-xs space-y-1 list-decimal list-inside">
+                                <li>工具输出修剪</li>
+                                <li>关键内容保护</li>
+                                <li>结构化摘要生成</li>
+                                <li>增量更新</li>
+                            </ol>
+                        </div>
+                        <div class="bg-purple-50 p-4 rounded-lg border border-purple-100">
+                            <h3 class="font-bold text-purple-800 mb-2 flex items-center">
+                                <i class="fa-solid fa-chart-pie mr-2"></i>
+                                自适应预算分配
+                            </h3>
+                            <p class="text-purple-700 text-sm mb-3">
+                                摘要token预算与压缩内容量成比例。
+                            </p>
+                            <ul class="text-purple-700 text-xs space-y-1">
+                                <li>• 最大预算为模型上下文窗口的5%</li>
+                                <li>• 上限为12,000 tokens</li>
+                                <li>• 大上下文模型获得更丰富的摘要</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 项目目录结构 -->
+            <div class="card md:col-span-4 p-6 flex flex-col relative">
+                <div class="absolute top-0 left-0 w-full h-full highlight-gradient-blue"></div>
+                <div class="relative z-10">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4 flex items-center">
+                        <i class="fa-solid fa-folder-tree text-blue-500 mr-3"></i>
+                        项目目录结构概览
+                    </h2>
+                    <div class="bg-blue-50 p-4 rounded-lg border border-blue-100 overflow-x-auto">
+                        <pre class="text-blue-800 text-sm font-mono-custom whitespace-pre-wrap">
+hermes-agent/
+├── run_agent.py              # AIAgent核心对话循环 (~9,200 lines)
+├── cli.py                    # HermesCLI交互式终端界面 (~8,500 lines)
+├── model_tools.py            # 工具发现、模式收集、调度
+├── toolsets.py               # 工具分组和平台预设
+├── hermes_state.py           # SQLite会话数据库 with FTS5
+├── hermes_constants.py       # HERMES_HOME、配置路径
+├── batch_runner.py           # 批处理轨迹生成
+│
+├── agent/                    # Agent内部模块
+│   ├── prompt_builder.py     # 系统提示组装
+│   ├── context_compressor.py # 对话压缩算法
+│   ├── prompt_caching.py     # Anthropic提示缓存
+│   └── ...
+│
+├── hermes_cli/               # CLI子命令和设置
+│   ├── main.py               # 所有hermes子命令入口 (~5,500 lines)
+│   ├── config.py             # 默认配置、环境变量
+│   └── ...
+│
+├── tools/                    # 工具实现
+│   ├── registry.py           # 中央工具注册表
+│   ├── terminal_tool.py      # 终端编排
+│   └── environments/         # 6种终端后端
+│
+├── gateway/                  # 消息平台网关
+│   ├── run.py                # GatewayRunner消息分发 (~7,500 lines)
+│   └── platforms/            # 15个平台适配器
+│
+├── plugins/                  # 插件系统
+├── skills/                   # 内置技能
+└── tests/                    # Pytest测试套件 (~3,000+ tests)
+                        </pre>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 关键指标图表 -->
+            <div class="card md:col-span-2 p-6 flex flex-col relative">
+                <div class="absolute top-0 left-0 w-full h-full highlight-gradient-green"></div>
+                <div class="relative z-10 flex flex-col h-full">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4 flex items-center">
+                        <i class="fa-solid fa-chart-bar text-green-500 mr-3"></i>
+                        项目关键指标
+                    </h2>
+                    <div class="flex-grow h-64">
+                        <canvas id="keyMetricsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 技术栈分布 -->
+            <div class="card md:col-span-2 p-6 flex flex-col relative">
+                <div class="absolute top-0 left-0 w-full h-full highlight-gradient-amber"></div>
+                <div class="relative z-10 flex flex-col h-full">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4 flex items-center">
+                        <i class="fa-solid fa-chart-pie text-amber-500 mr-3"></i>
+                        技术栈分布
+                    </h2>
+                    <div class="flex-grow h-64">
+                        <canvas id="techStackChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 学习建议 -->
+            <div class="card md:col-span-4 p-6 flex flex-col relative">
+                <div class="absolute top-0 left-0 w-full h-full highlight-gradient-rose"></div>
+                <div class="relative z-10">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4 flex items-center">
+                        <i class="fa-solid fa-graduation-cap text-rose-500 mr-3"></i>
+                        学习建议
+                    </h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="bg-rose-50 p-4 rounded-lg border border-rose-100">
+                            <h3 class="font-bold text-rose-800 mb-3 flex items-center">
+                                <i class="fa-solid fa-route mr-2"></i>
+                                循序渐进的学习路径
+                            </h3>
+                            <ol class="text-rose-700 text-sm space-y-2 list-decimal list-inside">
+                                <li>首先理解整体架构设计，通过阅读官方架构文档和代码概览建立全局认知</li>
+                                <li>深入学习核心模块，从AIAgent的对话循环开始，逐步了解各个子系统</li>
+                                <li>重点关注工具系统和插件机制，这是系统扩展性的关键</li>
+                                <li>通过实际运行和调试理解代码的执行流程</li>
+                                <li>尝试编写简单的插件或技能，加深对系统的理解</li>
+                            </ol>
+                        </div>
+                        <div class="bg-rose-50 p-4 rounded-lg border border-rose-100">
+                            <h3 class="font-bold text-rose-800 mb-3 flex items-center">
+                                <i class="fa-solid fa-file-code mr-2"></i>
+                                关键文件阅读顺序
+                            </h3>
+                            <ol class="text-rose-700 text-sm space-y-2 list-decimal list-inside">
+                                <li>run_agent.py - 理解核心对话循环逻辑</li>
+                                <li>model_tools.py - 掌握工具调用机制</li>
+                                <li>tools/registry.py - 了解工具注册和管理</li>
+                                <li>hermes_state.py - 学习会话和记忆管理</li>
+                                <li>prompt_builder.py - 理解系统提示的构建逻辑</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 发展前景 -->
+            <div class="card md:col-span-4 p-6 flex flex-col relative">
+                <div class="absolute top-0 left-0 w-full h-full highlight-gradient-cyan"></div>
+                <div class="relative z-10">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4 flex items-center">
+                        <i class="fa-solid fa-rocket text-cyan-500 mr-3"></i>
+                        发展前景展望
+                    </h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="bg-cyan-50 p-4 rounded-lg border border-cyan-100">
+                            <h3 class="font-bold text-cyan-800 mb-3 flex items-center">
+                                <i class="fa-solid fa-cogs mr-2"></i>
+                                技术演进方向
+                            </h3>
+                            <ul class="text-cyan-700 text-sm space-y-2">
+                                <li>• 增强的多代理协作能力</li>
+                                <li>• 更智能的上下文理解</li>
+                                <li>• 扩展的工具生态系统</li>
+                                <li>• 强化学习集成</li>
+                            </ul>
+                        </div>
+                        <div class="bg-cyan-50 p-4 rounded-lg border border-cyan-100">
+                            <h3 class="font-bold text-cyan-800 mb-3 flex items-center">
+                                <i class="fa-solid fa-lightbulb mr-2"></i>
+                                应用场景拓展
+                            </h3>
+                            <ul class="text-cyan-700 text-sm space-y-2">
+                                <li>• 企业级应用</li>
+                                <li>• 教育领域</li>
+                                <li>• 科研支持</li>
+                                <li>• 日常生活</li>
+                            </ul>
+                        </div>
+                        <div class="bg-cyan-50 p-4 rounded-lg border border-cyan-100">
+                            <h3 class="font-bold text-cyan-800 mb-3 flex items-center">
+                                <i class="fa-solid fa-users mr-2"></i>
+                                社区发展潜力
+                            </h3>
+                            <ul class="text-cyan-700 text-sm space-y-2">
+                                <li>• 超过60K的GitHub星标</li>
+                                <li>• 强大的社区支持</li>
+                                <li>• 功能丰富性持续改进</li>
+                                <li>• 性能优化和文档完善</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 结语 -->
+            <div class="card md:col-span-4 p-6 flex flex-col justify-center items-center text-center relative">
+                <div class="absolute top-0 left-0 w-full h-full highlight-gradient-purple"></div>
+                <div class="relative z-10 max-w-4xl">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4">结语</h2>
+                    <p class="text-gray-700 mb-4">
+                        Hermes Agent v2026.4.8代表了AI代理系统架构设计的最新水平，其单一代理持久循环架构、高度模块化设计、多平台支持能力和自改进机制，为现代AI应用提供了优秀的技术基础。
+                    </p>
+                    <p class="text-gray-700 mb-4">
+                        通过深入分析其代码架构，我们不仅学到了先进的软件设计模式和工程实践，更重要的是理解了如何构建一个真正智能、可进化的AI系统。
+                    </p>
+                    <p class="text-gray-700 font-semibold">
+                        优秀的架构设计不是功能的堆砌，而是通过合理的抽象和模块化，让系统能够自然地适应变化和不断进化。
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+<script>
+    // 关键指标图表
+    const keyMetricsCtx = document.getElementById('keyMetricsChart').getContext('2d');
+    const keyMetricsChart = new Chart(keyMetricsCtx, {
+        type: 'bar',
+        data: {
+            labels: ['代码行数', '合并请求', '解决问题', '支持模型数', '工具数量', '平台适配器'],
+            datasets: [{
+                label: '数量',
+                data: [9200, 209, 82, 400, 48, 15],
+                backgroundColor: [
+                    'rgba(34, 197, 94, 0.6)',
+                    'rgba(59, 130, 246, 0.6)',
+                    'rgba(139, 92, 246, 0.6)',
+                    'rgba(245, 158, 11, 0.6)',
+                    'rgba(244, 63, 94, 0.6)',
+                    'rgba(6, 182, 212, 0.6)'
+                ],
+                borderColor: [
+                    'rgba(34, 197, 94, 1)',
+                    'rgba(59, 130, 246, 1)',
+                    'rgba(139, 92, 246, 1)',
+                    'rgba(245, 158, 11, 1)',
+                    'rgba(244, 63, 94, 1)',
+                    'rgba(6, 182, 212, 1)'
+                ],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            maintainAspectRatio: false,
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: {
+                        color: 'rgba(0, 0, 0, 0.05)'
+                    }
+                },
+                x: {
+                    grid: {
+                        display: false
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    display: false
+                }
+            }
+        }
+    });
+
+    // 技术栈分布图表
+    const techStackCtx = document.getElementById('techStackChart').getContext('2d');
+    const techStackChart = new Chart(techStackCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Python核心', 'AI模型接口', '工具调用层', '存储系统', 'UI/交互', '其他'],
+            datasets: [{
+                data: [40, 25, 15, 10, 7, 3],
+                backgroundColor: [
+                    'rgba(245, 158, 11, 0.7)',
+                    'rgba(59, 130, 246, 0.7)',
+                    'rgba(34, 197, 94, 0.7)',
+                    'rgba(139, 92, 246, 0.7)',
+                    'rgba(244, 63, 94, 0.7)',
+                    'rgba(6, 182, 212, 0.7)'
+                ],
+                borderColor: [
+                    'rgba(245, 158, 11, 1)',
+                    'rgba(59, 130, 246, 1)',
+                    'rgba(34, 197, 94, 1)',
+                    'rgba(139, 92, 246, 1)',
+                    'rgba(244, 63, 94, 1)',
+                    'rgba(6, 182, 212, 1)'
+                ],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            maintainAspectRatio: false,
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'right',
+                    labels: {
+                        font: {
+                            size: 12
+                        }
+                    }
+                }
+            }
+        }
+    });
+</script>
+</html>
