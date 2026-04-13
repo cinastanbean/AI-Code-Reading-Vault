@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hermes Agent 会话与记忆管理 详细分析</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10.6.1/dist/mermaid.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+        body {
+            background-color: #f8f9fa;
+            color: #222;
+            line-height: 1.7;
+            padding: 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: #1a237e;
+            margin-bottom: 1rem;
+            border-left: 6px solid #3949ab;
+            padding-left: 12px;
+        }
+        h2 {
+            color: #283593;
+            margin: 2.5rem 0 1rem;
+            border-bottom: 2px solid #e0e0e0;
+            padding-bottom: 6px;
+        }
+        h3 {
+            color: #303f9f;
+            margin: 1.8rem 0 0.8rem;
+        }
+        p {
+            margin-bottom: 1rem;
+            font-size: 1rem;
+        }
+        ul, ol {
+            margin-left: 1.8rem;
+            margin-bottom: 1rem;
+        }
+        pre {
+            background: #f1f3f4;
+            padding: 1rem;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 1rem 0;
+        }
+        code {
+            font-family: "Consolas", "Monaco", monospace;
+            background: #f1f3f4;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin: 1.2rem 0;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .mermaid {
+            margin: 2rem 0;
+            background: white;
+            padding: 1rem;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1.5rem 0;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        }
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        th {
+            background-color: #3949ab;
+            color: white;
+        }
+        tr:hover {
+            background-color: #f5f5f5;
+        }
+        .highlight {
+            background-color: #e8eaf6;
+            padding: 1rem;
+            border-left: 4px solid #3949ab;
+            border-radius: 0 6px 6px 0;
+            margin: 1rem 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>Hermes Agent 会话与记忆管理 详细分析</h1>
+    <p><strong>适用版本</strong>：NousResearch/hermes-agent@v2026.4.8</p>
+    <p><strong>核心主题</strong>：会话生命周期、记忆分层、存储结构、模块协作、架构对比</p>
+
+    <div class="highlight">
+        <strong>一句话总结</strong>：Hermes 通过<strong>会话（短期上下文）+ 分层记忆（长期知识）</strong>双系统实现智能对话，自动管理上下文、持久化状态、跨平台统一交互。
+    </div>
+
+    <h2>一、整体架构与核心模块</h2>
+    <div class="card">
+        <h3>1.1 核心功能定位</h3>
+        <ul>
+            <li>会话：保存<strong>短期对话历史</strong>，保证上下文连贯</li>
+            <li>记忆：保存<strong>长期知识、用户偏好、经验规则</strong></li>
+            <li>自动压缩上下文，避免模型 token 超限</li>
+            <li>SQLite 持久化，支持多平台统一会话</li>
+        </ul>
+
+        <h3>1.2 核心代码模块</h3>
+        <ul>
+            <li><code>hermes_state.py</code>：会话存储（SQLite）</li>
+            <li><code>agent/memory/</code>：记忆管理核心</li>
+            <li><code>agent/prompt_builder.py</code>：记忆注入提示词</li>
+            <li><code>agent/context_compressor.py</code>：上下文裁剪</li>
+            <li><code>gateway/session.py</code>：多平台会话路由</li>
+        </ul>
+    </div>
+
+    <h2>二、系统架构图（Mermaid）</h2>
+    <div class="mermaid">
+        graph TD
+            User[用户输入] --> Gateway[网关/CLI入口]
+            Gateway --> Agent[AIAgent]
+            Agent --> Session[会话管理 HermesState]
+            Agent --> Memory[记忆管理 MemoryManager]
+            Agent --> Compressor[上下文压缩]
+            Session & Memory & Compressor --> Builder[PromptBuilder]
+            Builder --> LLM[大模型调用]
+            LLM --> Tool[工具执行]
+            Tool --> Write[写入会话轮次]
+            Write --> Update[更新记忆]
+            Update --> Finish[等待下一轮]
+    </div>
+
+    <h2>三、会话管理（Session）完整解析</h2>
+    <div class="card">
+        <h3>3.1 会话是什么</h3>
+        <p>一个会话 = 一次连续对话，包含：</p>
+        <ul>
+            <li>唯一 session_id / user_id / 平台标识</li>
+            <li>多轮对话历史（用户消息 + 模型思考 + 工具调用）</li>
+            <li>token 统计、配置、状态、时间戳</li>
+        </ul>
+
+        <h3>3.2 存储实现：SQLite + FTS5</h3>
+        <pre>核心表：
+- sessions：会话主体
+- turns：每一轮对话记录
+- session_tags / feedback：扩展信息</pre>
+        <p>特点：原子写入、崩溃安全、全文检索、软删除</p>
+
+        <h3>3.3 会话生命周期</h3>
+        <ol>
+            <li><strong>新建</strong>：首次消息 → 生成 ID</li>
+            <li><strong>加载</strong>：按用户+平台+会话ID恢复</li>
+            <li><strong>追加</strong>：每轮对话写入 turns</li>
+            <li><strong>压缩</strong>：超长历史自动摘要</li>
+            <li><strong>关闭</strong>：持久化等待唤醒</li>
+        </ol>
+    </div>
+
+    <h2>四、记忆管理（Memory）完整解析</h2>
+    <div class="card">
+        <h3>4.1 四层记忆结构（核心设计）</h3>
+        <ul>
+            <li><strong>SOUL.md</strong>：Agent 人设、身份、规则</li>
+            <li><strong>MEMORY.md</strong>：项目事实、经验、解决方案</li>
+            <li><strong>USER.md</strong>：用户偏好、沟通习惯</li>
+            <li><strong>外部记忆</strong>：向量库、插件知识库</li>
+        </ul>
+
+        <h3>4.2 MemoryManager 核心职责</h3>
+        <ul>
+            <li>加载所有记忆源</li>
+            <li>构建提示词注入块</li>
+            <li>每轮对话后同步更新</li>
+            <li>根据问题检索相关记忆</li>
+        </ul>
+
+        <h3>4.3 记忆更新机制</h3>
+        <p>低频次、高质量、去重、结构化</p>
+        <p>触发条件：轮次达标、用户指令、规则变化、上下文压缩</p>
+    </div>
+
+    <h2>五、对话全流程时序图</h2>
+    <div class="mermaid">
+        sequenceDiagram
+            participant User
+            participant Agent
+            participant Session
+            participant Memory
+            participant Compressor
+            participant LLM
+
+            User->>Agent: 发送任务
+            Agent->>Session: 加载/创建会话
+            Agent->>Memory: 加载四层记忆
+            Agent->>Compressor: 裁剪历史
+            Agent->>LLM: 拼接提示词 + 调用
+            LLM->>Agent: 返回思考/工具调用
+            Agent->>Session: 写入本轮对话
+            Agent->>Memory: 更新用户/项目记忆
+            Agent->>User: 返回最终结果
+    </div>
+
+    <h2>六、上下文压缩机制</h2>
+    <div class="card">
+        <ul>
+            <li>保护：系统提示、最初2轮、最近20k token</li>
+            <li>替换：旧工具输出 → 摘要</li>
+            <li>摘要：历史对话 → 目标/进度/决策/待办</li>
+            <li>触发：模型窗口 80%~90%</li>
+        </ul>
+    </div>
+
+    <h2>七、类图（核心类结构）</h2>
+    <div class="mermaid">
+        classDiagram
+            class HermesState {
+                -sqlite_db
+                +create_session()
+                +add_turn()
+                +get_history()
+            }
+            class MemoryManager {
+                -providers
+                +initialize()
+                +sync_turn()
+                +system_prompt_blocks()
+            }
+            class ContextCompressor {
+                +compress()
+                +summarize()
+            }
+            class PromptBuilder {
+                +build_prompt()
+            }
+            HermesState --> MemoryManager
+            MemoryManager --> ContextCompressor
+            ContextCompressor --> PromptBuilder
+    </div>
+
+    <h2>八、与 LangChain / AutoGPT 记忆机制对比</h2>
+    <table>
+        <tr>
+            <th>维度</th>
+            <th>Hermes Agent</th>
+            <th>LangChain</th>
+            <th>AutoGPT</th>
+        </tr>
+        <tr>
+            <td>记忆设计</td>
+            <td>四层结构化：身份+事实+用户+外部</td>
+            <td>模块化：Buffer/Summary/Vector</td>
+            <td>短期记忆 + 长期向量存储</td>
+        </tr>
+        <tr>
+            <td>会话存储</td>
+            <td>SQLite 原子持久化</td>
+            <td>多种后端（Redis/文件）</td>
+            <td>文件/JSON/向量</td>
+        </tr>
+        <tr>
+            <td>上下文管理</td>
+            <td>自动压缩+摘要+保护关键轮</td>
+            <td>可配置策略</td>
+            <td>简单裁剪</td>
+        </tr>
+        <tr>
+            <td>记忆更新</td>
+            <td>低频次、高质量、自动提取</td>
+            <td>手动/半自动</td>
+            <td>实时写入向量</td>
+        </tr>
+        <tr>
+            <td>多平台</td>
+            <td>原生支持</td>
+            <td>需扩展</td>
+            <td>CLI 为主</td>
+        </tr>
+        <tr>
+            <td>定位</td>
+            <td>端到端智能体</td>
+            <td>开发框架</td>
+            <td>自主任务智能体</td>
+        </tr>
+    </table>
+
+    <h2>九、一轮完整对话流程示例</h2>
+    <div class="card">
+        <p><strong>任务</strong>：帮我写 Python 爬虫，记住我喜欢 requests + BeautifulSoup</p>
+        <ol>
+            <li><strong>新建会话</strong>：生成 session_id</li>
+            <li><strong>加载记忆</strong>：SOUL/MEMORY/USER</li>
+            <li><strong>构建提示词</strong>：身份+记忆+任务</li>
+            <li><strong>LLM 生成</strong>：写代码 + 调用工具</li>
+            <li><strong>写入会话</strong>：保存本轮历史</li>
+            <li><strong>更新记忆</strong>：USER.md 写入偏好</li>
+            <li><strong>下一轮</strong>：自动复用偏好，无需重复说明</li>
+        </ol>
+    </div>
+
+    <h2>十、核心设计亮点总结</h2>
+    <div class="highlight">
+        <ul>
+            <li>✅ <strong>会话与记忆严格分离</strong>：短期 vs 长期</li>
+            <li>✅ <strong>四层记忆</strong>：结构清晰、不易混乱</li>
+            <li>✅ <strong>SQLite 持久化</strong>：轻量、稳定、安全</li>
+            <li>✅ <strong>自动上下文压缩</strong>：适配所有模型</li>
+            <li>✅ <strong>跨平台统一会话</strong>：CLI/电报/机器人通用</li>
+        </ul>
+    </div>
+
+    <script>
+        mermaid.initialize({ 
+            startOnLoad: true,
+            theme: 'default',
+            flowchart: { useMaxWidth: true },
+            sequence: { useMaxWidth: true }
+        });
+    </script>
+</body>
+</html>
