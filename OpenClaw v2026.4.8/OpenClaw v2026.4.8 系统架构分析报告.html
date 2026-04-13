@@ -1,0 +1,1188 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenClaw v2026.4.8 系统架构分析报告</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: #FFFFFF;
+        }
+        .card {
+            background-color: white;
+            border: 1px solid #E5E7EB;
+            border-radius: 1.25rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            overflow: hidden;
+            position: relative;
+        }
+        .highlight-gradient-blue {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0), rgba(59, 130, 246, 0.05));
+        }
+        .highlight-gradient-purple {
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0), rgba(139, 92, 246, 0.05));
+        }
+        .highlight-gradient-green {
+            background: linear-gradient(135deg, rgba(34, 197, 94, 0), rgba(34, 197, 94, 0.05));
+        }
+        .highlight-gradient-orange {
+            background: linear-gradient(135deg, rgba(249, 115, 22, 0), rgba(249, 115, 22, 0.05));
+        }
+        .highlight-gradient-pink {
+            background: linear-gradient(135deg, rgba(236, 72, 153, 0), rgba(236, 72, 153, 0.05));
+        }
+        .highlight-gradient-teal {
+            background: linear-gradient(135deg, rgba(20, 184, 166, 0), rgba(20, 184, 166, 0.05));
+        }
+    </style>
+</head>
+<body class="bg-white">
+    <div class="max-w-7xl mx-auto p-4 md:p-8">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 md:gap-6">
+            <!-- 标题卡片 -->
+            <div class="card md:col-span-4 p-8 flex flex-col justify-center items-center text-center">
+                <div class="absolute top-0 left-0 w-full h-full highlight-gradient-blue"></div>
+                <h1 class="text-4xl md:text-5xl font-bold text-gray-800 mb-4">OpenClaw v2026.4.8</h1>
+                <p class="text-xl md:text-2xl text-gray-600 font-light">智能体协作与任务执行系统架构分析报告</p>
+                <div class="mt-6 flex items-center space-x-2 text-gray-500">
+                    <i class="fa-solid fa-calendar-alt"></i>
+                    <span>2026年4月8日</span>
+                </div>
+            </div>
+
+            <!-- 系统架构概览 -->
+            <div class="card md:col-span-4 p-8">
+                <div class="absolute top-0 left-0 w-full h-full highlight-gradient-purple"></div>
+                <h2 class="text-3xl font-bold text-gray-800 mb-6 flex items-center">
+                    <i class="fa-solid fa-sitemap text-purple-500 mr-3"></i>
+                    系统架构概览
+                </h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- 架构模式 -->
+                    <div class="bg-gray-50 rounded-xl p-6 border border-gray-200">
+                        <h3 class="text-xl font-semibold text-gray-800 mb-4">中心辐射架构模式</h3>
+                        <div class="flex items-center mb-4">
+                            <div class="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mr-4">
+                                <i class="fa-solid fa-server text-2xl text-purple-600"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-gray-700">Gateway模块</h4>
+                                <p class="text-gray-600 text-sm">中央服务器进程协调所有子系统</p>
+                            </div>
+                        </div>
+                        <p class="text-gray-600 text-sm">采用"微内核+插件化+分布式"的架构哲学，体现"文本驱动、本地优先、事件编排"三大设计原则</p>
+                    </div>
+
+                    <!-- 技术栈 -->
+                    <div class="bg-gray-50 rounded-xl p-6 border border-gray-200">
+                        <h3 class="text-xl font-semibold text-gray-800 mb-4">核心技术栈</h3>
+                        <div class="space-y-3">
+                            <div class="flex items-center">
+                                <div class="w-3 h-3 bg-blue-500 rounded-full mr-3"></div>
+                                <span class="font-medium">TypeScript (Node.js)</span>
+                            </div>
+                            <div class="flex items-center">
+                                <div class="w-3 h-3 bg-blue-500 rounded-full mr-3"></div>
+                                <span class="font-medium">Vitest 测试框架</span>
+                            </div>
+                            <div class="flex items-center">
+                                <div class="w-3 h-3 bg-blue-500 rounded-full mr-3"></div>
+                                <span class="font-medium">Node.js ≥22 (推荐Node 24)</span>
+                            </div>
+                            <div class="flex items-center">
+                                <div class="w-3 h-3 bg-blue-500 rounded-full mr-3"></div>
+                                <span class="font-medium">插件化架构 (94+ 扩展包)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 五层架构 -->
+                <div class="mt-8">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-4">五层架构设计</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
+                        <div class="bg-blue-50 rounded-lg p-4 text-center border border-blue-200">
+                            <i class="fa-solid fa-puzzle-piece text-blue-500 text-2xl mb-2"></i>
+                            <h4 class="font-bold text-sm text-gray-700">能力层</h4>
+                            <p class="text-xs text-gray-500 mt-1">浏览器自动化、Shell执行、HTTP调用</p>
+                        </div>
+                        <div class="bg-green-50 rounded-lg p-4 text-center border border-green-200">
+                            <i class="fa-solid fa-tools text-green-500 text-2xl mb-2"></i>
+                            <h4 class="font-bold text-sm text-gray-700">工具层</h4>
+                            <p class="text-xs text-gray-500 mt-1">工具注册、调用和结果处理</p>
+                        </div>
+                        <div class="bg-purple-50 rounded-lg p-4 text-center border border-purple-200">
+                            <i class="fa-solid fa-robot text-purple-500 text-2xl mb-2"></i>
+                            <h4 class="font-bold text-sm text-gray-700">智能体层</h4>
+                            <p class="text-xs text-gray-500 mt-1">多个独立AI智能体实例</p>
+                        </div>
+                        <div class="bg-orange-50 rounded-lg p-4 text-center border border-orange-200">
+                            <i class="fa-solid fa-route text-orange-500 text-2xl mb-2"></i>
+                            <h4 class="font-bold text-sm text-gray-700">路由层</h4>
+                            <p class="text-xs text-gray-500 mt-1">消息分发和路由</p>
+                        </div>
+                        <div class="bg-pink-50 rounded-lg p-4 text-center border border-pink-200">
+                            <i class="fa-solid fa-exchange-alt text-pink-500 text-2xl mb-2"></i>
+                            <h4 class="font-bold text-sm text-gray-700">通道层</h4>
+                            <p class="text-xs text-gray-500 mt-1">多种通信渠道接入</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 核心组件架构图 -->
+            <div class="card md:col-span-4 p-8">
+                <div class="absolute top-0 left-0 w-full h-full highlight-gradient-green"></div>
+                <h2 class="text-3xl font-bold text-gray-800 mb-6 flex items-center">
+                    <i class="fa-solid fa-diagram-project text-green-500 mr-3"></i>
+                    核心组件架构图
+                </h2>
+                
+                <div class="bg-gray-50 rounded-xl p-6 border border-gray-200 overflow-auto">
+                    <div class="flex flex-col items-center">
+                        <!-- Gateway -->
+                        <div class="bg-white border-2 border-green-500 rounded-lg p-4 mb-6 text-center min-w-[200px] shadow-md">
+                            <i class="fa-solid fa-server text-green-500 text-2xl mb-2"></i>
+                            <h3 class="font-bold text-gray-800">Gateway</h3>
+                            <p class="text-xs text-gray-500">Control Plane</p>
+                            <p class="text-xs text-gray-400 mt-1">ws://127.0.0.1:</p>
+                        </div>
+                        
+                        <!-- 连接线 -->
+                        <div class="w-0.5 h-8 bg-gray-300 mb-4"></div>
+                        
+                        <!-- 第一层组件 -->
+                        <div class="flex flex-wrap justify-center gap-4 mb-6">
+                            <div class="bg-white border border-gray-300 rounded-lg p-3 text-center shadow-sm">
+                                <i class="fa-solid fa-comments text-blue-500 text-lg mb-1"></i>
+                                <h4 class="font-semibold text-sm text-gray-700">Channels</h4>
+                                <p class="text-xs text-gray-500">20+ channels</p>
+                            </div>
+                            <div class="bg-white border border-gray-300 rounded-lg p-3 text-center shadow-sm">
+                                <i class="fa-solid fa-terminal text-purple-500 text-lg mb-1"></i>
+                                <h4 class="font-semibold text-sm text-gray-700">CLI</h4>
+                                <p class="text-xs text-gray-500">openclaw ...</p>
+                            </div>
+                            <div class="bg-white border border-gray-300 rounded-lg p-3 text-center shadow-sm">
+                                <i class="fa-solid fa-globe text-orange-500 text-lg mb-1"></i>
+                                <h4 class="font-semibold text-sm text-gray-700">WebChat UI</h4>
+                                <p class="text-xs text-gray-500">User Interface</p>
+                            </div>
+                        </div>
+                        
+                        <!-- 连接线 -->
+                        <div class="w-0.5 h-8 bg-gray-300 mb-4"></div>
+                        
+                        <!-- 第二层组件 -->
+                        <div class="flex flex-wrap justify-center gap-4 mb-6">
+                            <div class="bg-white border border-gray-300 rounded-lg p-3 text-center shadow-sm">
+                                <i class="fa-solid fa-robot text-pink-500 text-lg mb-1"></i>
+                                <h4 class="font-semibold text-sm text-gray-700">Agents</h4>
+                                <p class="text-xs text-gray-500">Multi-agent</p>
+                            </div>
+                            <div class="bg-white border border-gray-300 rounded-lg p-3 text-center shadow-sm">
+                                <i class="fa-solid fa-tools text-teal-500 text-lg mb-1"></i>
+                                <h4 class="font-semibold text-sm text-gray-700">Tools</h4>
+                                <p class="text-xs text-gray-500">3-layer</p>
+                            </div>
+                            <div class="bg-white border border-gray-300 rounded-lg p-3 text-center shadow-sm">
+                                <i class="fa-solid fa-database text-red-500 text-lg mb-1"></i>
+                                <h4 class="font-semibold text-sm text-gray-700">Memory</h4>
+                                <p class="text-xs text-gray-500">File-based</p>
+                            </div>
+                        </div>
+                        
+                        <!-- 连接线 -->
+                        <div class="w-0.5 h-8 bg-gray-300 mb-4"></div>
+                        
+                        <!-- 第三层组件 -->
+                        <div class="flex flex-wrap justify-center gap-4">
+                            <div class="bg-white border border-gray-300 rounded-lg p-3 text-center shadow-sm">
+                                <i class="fa-solid fa-mobile-alt text-indigo-500 text-lg mb-1"></i>
+                                <h4 class="font-semibold text-sm text-gray-700">Nodes</h4>
+                                <p class="text-xs text-gray-500">iOS/Android/mac</p>
+                            </div>
+                            <div class="bg-white border border-gray-300 rounded-lg p-3 text-center shadow-sm">
+                                <i class="fa-solid fa-clock text-amber-500 text-lg mb-1"></i>
+                                <h4 class="font-semibold text-sm text-gray-700">Cron</h4>
+                                <p class="text-xs text-gray-500">Scheduled Jobs</p>
+                            </div>
+                            <div class="bg-white border border-gray-300 rounded-lg p-3 text-center shadow-sm">
+                                <i class="fa-solid fa-puzzle-piece text-cyan-500 text-lg mb-1"></i>
+                                <h4 class="font-semibold text-sm text-gray-700">Plugins</h4>
+                                <p class="text-xs text-gray-500">94+ mods</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Agent协作机制 -->
+            <div class="card md:col-span-4 p-8">
+                <div class="absolute top-0 left-0 w-full h-full highlight-gradient-orange"></div>
+                <h2 class="text-3xl font-bold text-gray-800 mb-6 flex items-center">
+                    <i class="fa-solid fa-users-cog text-orange-500 mr-3"></i>
+                    Agent协作机制
+                </h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Agent隔离机制 -->
+                    <div class="bg-gray-50 rounded-xl p-6 border border-gray-200">
+                        <h3 class="text-xl font-semibold text-gray-800 mb-4 flex items-center">
+                            <i class="fa-solid fa-shield-alt text-orange-500 mr-2"></i>
+                            隔离机制
+                        </h3>
+                        <ul class="space-y-2 text-sm text-gray-600">
+                            <li class="flex items-start">
+                                <i class="fa-solid fa-folder text-orange-400 mt-1 mr-2"></i>
+                                <span>独立工作区（文件、AGENTS.md、SOUL.md、USER.md）</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fa-solid fa-cog text-orange-400 mt-1 mr-2"></i>
+                                <span>状态目录（认证配置、模型注册表）</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fa-solid fa-history text-orange-400 mt-1 mr-2"></i>
+                                <span>会话存储（聊天历史+路由状态）</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fa-solid fa-key text-orange-400 mt-1 mr-2"></i>
+                                <span>每智能体独立认证配置文件</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- 协作模式设计 -->
+                    <div class="bg-gray-50 rounded-xl p-6 border border-gray-200">
+                        <h3 class="text-xl font-semibold text-gray-800 mb-4 flex items-center">
+                            <i class="fa-solid fa-project-diagram text-orange-500 mr-2"></i>
+                            协作模式
+                        </h3>
+                        <div class="space-y-4">
+                            <div class="bg-white rounded-lg p-3 border border-gray-200">
+                                <h4 class="font-bold text-sm text-gray-700 mb-1">顺序执行 (Pipeline)</h4>
+                                <p class="text-xs text-gray-500">主Agent → Sub-Agent A → Sub-Agent B → 结果汇总</p>
+                            </div>
+                            <div class="bg-white rounded-lg p-3 border border-gray-200">
+                                <h4 class="font-bold text-sm text-gray-700 mb-1">并行专家团</h4>
+                                <p class="text-xs text-gray-500">多任务同时执行，主Agent最后汇总输出</p>
+                            </div>
+                            <div class="bg-white rounded-lg p-3 border border-gray-200">
+                                <h4 class="font-bold text-sm text-gray-700 mb-1">串行流水线</h4>
+                                <p class="text-xs text-gray-500">处理强依赖任务的执行模式</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 路由绑定机制 -->
+                    <div class="bg-gray-50 rounded-xl p-6 border border-gray-200">
+                        <h3 class="text-xl font-semibold text-gray-800 mb-4 flex items-center">
+                            <i class="fa-solid fa-route text-orange-500 mr-2"></i>
+                            路由绑定
+                        </h3>
+                        <div class="space-y-3">
+                            <div class="flex items-center">
+                                <div class="w-6 h-6 bg-orange-100 rounded-full flex items-center justify-center mr-3 text-xs font-bold text-orange-600">1</div>
+                                <span class="text-sm text-gray-600">peer匹配（精确私信/群组/频道ID）</span>
+                            </div>
+                            <div class="flex items-center">
+                                <div class="w-6 h-6 bg-orange-100 rounded-full flex items-center justify-center mr-3 text-xs font-bold text-orange-600">2</div>
+                                <span class="text-sm text-gray-600">guildId（Discord）</span>
+                            </div>
+                            <div class="flex items-center">
+                                <div class="w-6 h-6 bg-orange-100 rounded-full flex items-center justify-center mr-3 text-xs font-bold text-orange-600">3</div>
+                                <span class="text-sm text-gray-600">teamId（Slack）</span>
+                            </div>
+                            <div class="flex items-center">
+                                <div class="w-6 h-6 bg-orange-100 rounded-full flex items-center justify-center mr-3 text-xs font-bold text-orange-600">4</div>
+                                <span class="text-sm text-gray-600">渠道的accountId匹配</span>
+                            </div>
+                            <div class="flex items-center">
+                                <div class="w-6 h-6 bg-orange-100 rounded-full flex items-center justify-center mr-3 text-xs font-bold text-orange-600">5</div>
+                                <span class="text-sm text-gray-600">渠道级匹配（accountId: "*"）</span>
+                            </div>
+                            <div class="flex items-center">
+                                <div class="w-6 h-6 bg-orange-100 rounded-full flex items-center justify-center mr-3 text-xs font-bold text-orange-600">6</div>
+                                <span class="text-sm text-gray-600">回退到默认智能体</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 工具调用管理 -->
+            <div class="card md:col-span-4 p-8">
+                <div class="absolute top-0 left-0 w-full h-full highlight-gradient-pink"></div>
+                <h2 class="text-3xl font-bold text-gray-800 mb-6 flex items-center">
+                    <i class="fa-solid fa-wrench text-pink-500 mr-3"></i>
+                    工具调用管理
+                </h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- 三层工具架构 -->
+                    <div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-4">三层工具架构</h3>
+                        <div class="space-y-4">
+                            <!-- 第一层 -->
+                            <div class="bg-white rounded-xl p-5 border border-gray-200 shadow-sm">
+                                <div class="flex items-center mb-3">
+                                    <div class="w-10 h-10 bg-pink-100 rounded-full flex items-center justify-center mr-3">
+                                        <i class="fa-solid fa-cube text-pink-600"></i>
+                                    </div>
+                                    <h4 class="font-bold text-gray-700">第一层：内置工具 (Builtin)</h4>
+                                </div>
+                                <p class="text-sm text-gray-600 mb-2">相当于Agent的"八大金刚"，硬编码在Agent Runtime中，零配置可用</p>
+                                <div class="flex flex-wrap gap-2">
+                                    <span class="px-2 py-1 bg-pink-100 text-pink-700 text-xs rounded">read</span>
+                                    <span class="px-2 py-1 bg-pink-100 text-pink-700 text-xs rounded">write</span>
+                                    <span class="px-2 py-1 bg-pink-100 text-pink-700 text-xs rounded">edit</span>
+                                    <span class="px-2 py-1 bg-pink-100 text-pink-700 text-xs rounded">exec</span>
+                                    <span class="px-2 py-1 bg-pink-100 text-pink-700 text-xs rounded">glob</span>
+                                    <span class="px-2 py-1 bg-pink-100 text-pink-700 text-xs rounded">browser</span>
+                                    <span class="px-2 py-1 bg-pink-100 text-pink-700 text-xs rounded">grep</span>
+                                    <span class="px-2 py-1 bg-pink-100 text-pink-700 text-xs rounded">web</span>
+                                </div>
+                            </div>
+                            
+                            <!-- 第二层 -->
+                            <div class="bg-white rounded-xl p-5 border border-gray-200 shadow-sm">
+                                <div class="flex items-center mb-3">
+                                    <div class="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center mr-3">
+                                        <i class="fa-solid fa-puzzle-piece text-purple-600"></i>
+                                    </div>
+                                    <h4 class="font-bold text-gray-700">第二层：Skills插件</h4>
+                                </div>
+                                <p class="text-sm text-gray-600 mb-2">作为Agent的"能力扩展包"，通过npm包方式安装，支持配置挂载</p>
+                                <div class="flex flex-wrap gap-2">
+                                    <span class="px-2 py-1 bg-purple-100 text-purple-700 text-xs rounded">Gmail邮件管理</span>
+                                    <span class="px-2 py-1 bg-purple-100 text-purple-700 text-xs rounded">Calendar日程管理</span>
+                                    <span class="px-2 py-1 bg-purple-100 text-purple-700 text-xs rounded">GitHub代码仓库操作</span>
+                                </div>
+                            </div>
+                            
+                            <!-- 第三层 -->
+                            <div class="bg-white rounded-xl p-5 border border-gray-200 shadow-sm">
+                                <div class="flex items-center mb-3">
+                                    <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center mr-3">
+                                        <i class="fa-solid fa-server text-blue-600"></i>
+                                    </div>
+                                    <h4 class="font-bold text-gray-700">第三层：MCP Server</h4>
+                                </div>
+                                <p class="text-sm text-gray-600 mb-2">作为Agent的"开放接口"，基于标准的Model Context Protocol协议</p>
+                                <div class="flex flex-wrap gap-2">
+                                    <span class="px-2 py-1 bg-blue-100 text-blue-700 text-xs rounded">动态发现工具</span>
+                                    <span class="px-2 py-1 bg-blue-100 text-blue-700 text-xs rounded">即插即用</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 工具调用流程 -->
+                    <div>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-4">工具调用流程</h3>
+                        <div class="bg-gray-50 rounded-xl p-6 border border-gray-200">
+                            <div class="space-y-4">
+                                <div class="flex">
+                                    <div class="flex flex-col items-center mr-4">
+                                        <div class="w-8 h-8 bg-pink-100 rounded-full flex items-center justify-center text-sm font-bold text-pink-600">1</div>
+                                        <div class="w-0.5 h-8 bg-gray-300 mt-1"></div>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-bold text-gray-700">模型发起调用请求</h4>
+                                        <p class="text-sm text-gray-600">明确要执行的工具和参数</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex">
+                                    <div class="flex flex-col items-center mr-4">
+                                        <div class="w-8 h-8 bg-pink-100 rounded-full flex items-center justify-center text-sm font-bold text-pink-600">2</div>
+                                        <div class="w-0.5 h-8 bg-gray-300 mt-1"></div>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-bold text-gray-700">工具注册表查询</h4>
+                                        <p class="text-sm text-gray-600">确认工具是否存在</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex">
+                                    <div class="flex flex-col items-center mr-4">
+                                        <div class="w-8 h-8 bg-pink-100 rounded-full flex items-center justify-center text-sm font-bold text-pink-600">3</div>
+                                        <div class="w-0.5 h-8 bg-gray-300 mt-1"></div>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-bold text-gray-700">权限检查</h4>
+                                        <p class="text-sm text-gray-600">查看Agent白名单，确认是否有权限使用该工具</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex">
+                                    <div class="flex flex-col items-center mr-4">
+                                        <div class="w-8 h-8 bg-pink-100 rounded-full flex items-center justify-center text-sm font-bold text-pink-600">4</div>
+                                        <div class="w-0.5 h-8 bg-gray-300 mt-1"></div>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-bold text-gray-700">审批检查</h4>
+                                        <p class="text-sm text-gray-600">判断命令是否需要人工审批</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex">
+                                    <div class="flex flex-col items-center mr-4">
+                                        <div class="w-8 h-8 bg-pink-100 rounded-full flex items-center justify-center text-sm font-bold text-pink-600">5</div>
+                                        <div class="w-0.5 h-8 bg-gray-300 mt-1"></div>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-bold text-gray-700">沙盒决策</h4>
+                                        <p class="text-sm text-gray-600">判断是否需要在沙盒环境中执行</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex">
+                                    <div class="flex flex-col items-center mr-4">
+                                        <div class="w-8 h-8 bg-pink-100 rounded-full flex items-center justify-center text-sm font-bold text-pink-600">6</div>
+                                        <div class="w-0.5 h-8 bg-gray-300 mt-1"></div>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-bold text-gray-700">执行命令</h4>
+                                        <p class="text-sm text-gray-600">启动子进程执行，并捕获stdout和stderr</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex">
+                                    <div class="flex flex-col items-center mr-4">
+                                        <div class="w-8 h-8 bg-pink-100 rounded-full flex items-center justify-center text-sm font-bold text-pink-600">7</div>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-bold text-gray-700">格式化结果</h4>
+                                        <p class="text-sm text-gray-600">将输出整理成ToolResult格式返回给模型</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 任务编排调度 -->
+            <div class="card md:col-span-4 p-8">
+                <div class="absolute top-0 left-0 w-full h-full highlight-gradient-teal"></div>
+                <h2 class="text-3xl font-bold text-gray-800 mb-6 flex items-center">
+                    <i class="fa-solid fa-calendar-check text-teal-500 mr-3"></i>
+                    任务编排调度
+                </h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- 优先级策略设计 -->
+                    <div class="bg-gray-50 rounded-xl p-6 border border-gray-200">
+                        <h3 class="text-xl font-semibold text-gray-800 mb-4">优先级策略设计</h3>
+                        <div class="space-y-3">
+                            <div class="bg-white rounded-lg p-4 border-l-4 border-red-500">
+                                <div class="flex justify-between items-center">
+                                    <h4 class="font-bold text-gray-700">最高</h4>
+                                    <span class="text-xs px-2 py-1 bg-red-100 text-red-700 rounded">P0</span>
+                                </div>
+                                <p class="text-sm text-gray-600 mt-1">系统级安全/紧急干预（沙箱逃逸恢复、敏感操作确认、立即停止）</p>
+                            </div>
+                            
+                            <div class="bg-white rounded-lg p-4 border-l-4 border-orange-500">
+                                <div class="flex justify-between items-center">
+                                    <h4 class="font-bold text-gray-700">高</h4>
+                                    <span class="text-xs px-2 py-1 bg-orange-100 text-orange-700 rounded">P1</span>
+                                </div>
+                                <p class="text-sm text-gray-600 mt-1">用户直接指令（尤其是包含"现在""紧急""立即"等显式急迫语义）</p>
+                            </div>
+                            
+                            <div class="bg-white rounded-lg p-4 border-l-4 border-blue-500">
+                                <div class="flex justify-between items-center">
+                                    <h4 class="font-bold text-gray-700">中</h4>
+                                    <span class="text-xs px-2 py-1 bg-blue-100 text-blue-700 rounded">P2</span>
+                                </div>
+                                <p class="text-sm text-gray-600 mt-1">实时响应型任务（邮件回复、异常告警推送、浏览器关键步骤）</p>
+                            </div>
+                            
+                            <div class="bg-white rounded-lg p-4 border-l-4 border-green-500">
+                                <div class="flex justify-between items-center">
+                                    <h4 class="font-bold text-gray-700">低</h4>
+                                    <span class="text-xs px-2 py-1 bg-green-100 text-green-700 rounded">P3</span>
+                                </div>
+                                <p class="text-sm text-gray-600 mt-1">主动规划型任务（每日/每周摘要、长期目标拆解）</p>
+                            </div>
+                            
+                            <div class="bg-white rounded-lg p-4 border-l-4 border-gray-500">
+                                <div class="flex justify-between items-center">
+                                    <h4 class="font-bold text-gray-700">极低</h4>
+                                    <span class="text-xs px-2 py-1 bg-gray-100 text-gray-700 rounded">P4</span>
+                                </div>
+                                <p class="text-sm text-gray-600 mt-1">后台维护（索引构建、日志聚合、模型缓存刷新）</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 任务流注册表 -->
+                    <div class="bg-gray-50 rounded-xl p-6 border border-gray-200">
+                        <h3 class="text-xl font-semibold text-gray-800 mb-4">任务流注册表</h3>
+                        <p class="text-sm text-gray-600 mb-4">最新版本引入的持久化流编排基础架构</p>
+                        
+                        <div class="space-y-3 mb-6">
+                            <div class="bg-white rounded-lg p-3 border border-gray-200">
+                                <h4 class="font-semibold text-sm text-gray-700">核心文件</h4>
+                                <ul class="text-xs text-gray-500 mt-1 space-y-1">
+                                    <li>• task-flow-registry.ts（核心注册表）</li>
+                                    <li>• task-flow-registry.types.ts（类型定义）</li>
+                                    <li>• task-flow-registry.store.ts（存储抽象）</li>
+                                    <li>• task-flow-registry.store.sqlite.ts（SQLite实现）</li>
+                                    <li>• task-flow-registry.audit.ts（审计功能）</li>
+                                    <li>• task-flow-registry.maintenance.ts（维护操作）</li>
+                                </ul>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white rounded-lg p-3 border border-gray-200">
+                            <h4 class="font-semibold text-sm text-gray-700">支持功能</h4>
+                            <ul class="text-xs text-gray-500 mt-1 space-y-1">
+                                <li>• 托管vs镜像同步模式</li>
+                                <li>• 持久化流状态/修订跟踪</li>
+                                <li>• 托管子任务生成：具有粘性取消意图</li>
+                                <li>• openclaw tasks flow检查/恢复原语</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 调度架构核心层 -->
+                <div class="mt-8">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-4">调度架构核心层</h3>
+                    <div class="bg-gray-50 rounded-xl p-6 border border-gray-200">
+                        <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                            <div class="bg-white rounded-lg p-4 text-center border border-gray-200">
+                                <i class="fa-solid fa-rss text-teal-500 text-2xl mb-2"></i>
+                                <h4 class="font-bold text-sm text-gray-700">事件源层</h4>
+                                <p class="text-xs text-gray-500 mt-1">多渠道输入监听</p>
+                            </div>
+                            <div class="bg-white rounded-lg p-4 text-center border border-gray-200">
+                                <i class="fa-solid fa-tags text-teal-500 text-2xl mb-2"></i>
+                                <h4 class="font-bold text-sm text-gray-700">任务生成与优先级标注层</h4>
+                                <p class="text-xs text-gray-500 mt-1">生成可执行命令并标注优先级</p>
+                            </div>
+                            <div class="bg-white rounded-lg p-4 text-center border border-gray-200">
+                                <i class="fa-solid fa-layer-group text-teal-500 text-2xl mb-2"></i>
+                                <h4 class="font-bold text-sm text-gray-700">多级执行队列与调度器</h4>
+                                <p class="text-xs text-gray-500 mt-1">多队列+优先级调度器模型</p>
+                            </div>
+                            <div class="bg-white rounded-lg p-4 text-center border border-gray-200">
+                                <i class="fa-solid fa-cogs text-teal-500 text-2xl mb-2"></i>
+                                <h4 class="font-bold text-sm text-gray-700">执行引擎层</h4>
+                                <p class="text-xs text-gray-500 mt-1">基于Tokio的工作者池执行命令</p>
+                            </div>
+                            <div class="bg-white rounded-lg p-4 text-center border border-gray-200">
+                                <i class="fa-solid fa-database text-teal-500 text-2xl mb-2"></i>
+                                <h4 class="font-bold text-sm text-gray-700">状态与历史管理</h4>
+                                <p class="text-xs text-gray-500 mt-1">命令执行记录持久化</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 记忆管理系统 -->
+            <div class="card md:col-span-4 p-8">
+                <div class="absolute top-0 left-0 w-full h-full highlight-gradient-blue"></div>
+                <h2 class="text-3xl font-bold text-gray-800 mb-6 flex items-center">
+                    <i class="fa-solid fa-brain text-blue-500 mr-3"></i>
+                    记忆管理系统
+                </h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- 两层记忆架构 -->
+                    <div class="bg-gray-50 rounded-xl p-6 border border-gray-200">
+                        <h3 class="text-xl font-semibold text-gray-800 mb-4">两层记忆架构设计</h3>
+                        
+                        <div class="space-y-4">
+                            <!-- 短期内存 -->
+                            <div class="bg-white rounded-lg p-5 border border-blue-200">
+                                <div class="flex items-center mb-3">
+                                    <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center mr-3">
+                                        <i class="fa-solid fa-clock text-blue-600"></i>
+                                    </div>
+                                    <h4 class="font-bold text-gray-700">短期内存（每日日志）</h4>
+                                </div>
+                                <ul class="text-sm text-gray-600 space-y-1">
+                                    <li class="flex items-start">
+                                        <i class="fa-solid fa-location-arrow text-blue-400 mt-1 mr-2"></i>
+                                        <span>位置：memory/YYYY-MM-DD.md</span>
+                                    </li>
+                                    <li class="flex items-start">
+                                        <i class="fa-solid fa-pen text-blue-400 mt-1 mr-2"></i>
+                                        <span>特性：仅追加文件，捕获日常活动、决策和上下文</span>
+                                    </li>
+                                    <li class="flex items-start">
+                                        <i class="fa-solid fa-cog text-blue-400 mt-1 mr-2"></i>
+                                        <span>系统自动：每天创建新文件，会话开始时加载今天和昨天的日志</span>
+                                    </li>
+                                </ul>
+                            </div>
+                            
+                            <!-- 持久内存 -->
+                            <div class="bg-white rounded-lg p-5 border border-green-200">
+                                <div class="flex items-center mb-3">
+                                    <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center mr-3">
+                                        <i class="fa-solid fa-save text-green-600"></i>
+                                    </div>
+                                    <h4 class="font-bold text-gray-700">持久内存（精选知识）</h4>
+                                </div>
+                                <ul class="text-sm text-gray-600 space-y-1">
+                                    <li class="flex items-start">
+                                        <i class="fa-solid fa-location-arrow text-green-400 mt-1 mr-2"></i>
+                                        <span>位置：MEMORY.md</span>
+                                    </li>
+                                    <li class="flex items-start">
+                                        <i class="fa-solid fa-pen text-green-400 mt-1 mr-2"></i>
+                                        <span>特性：精选的长期内存文件，包含重要决策和偏好</span>
+                                    </li>
+                                    <li class="flex items-start">
+                                        <i class="fa-solid fa-shield-alt text-green-400 mt-1 mr-2"></i>
+                                        <span>安全策略：仅在私密会话中加载，从不在群组上下文中加载</span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 混合搜索架构 -->
+                    <div class="bg-gray-50 rounded-xl p-6 border border-gray-200">
+                        <h3 class="text-xl font-semibold text-gray-800 mb-4">混合搜索架构</h3>
+                        <p class="text-sm text-gray-600 mb-4">结合两种互补的检索方法，提供语义和词汇匹配的平衡</p>
+                        
+                        <div class="space-y-4 mb-6">
+                            <!-- 向量搜索 -->
+                            <div class="bg-white rounded-lg p-4 border border-purple-200">
+                                <h4 class="font-bold text-gray-700 mb-2 flex items-center">
+                                    <i class="fa-solid fa-vector-square text-purple-500 mr-2"></i>
+                                    向量搜索（语义相似性）
+                                </h4>
+                                <p class="text-sm text-gray-600">使用通过sqlite-vec扩展存储在SQLite中的嵌入进行余弦相似性计算，非常适合概念匹配</p>
+                            </div>
+                            
+                            <!-- BM25搜索 -->
+                            <div class="bg-white rounded-lg p-4 border border-orange-200">
+                                <h4 class="font-bold text-gray-700 mb-2 flex items-center">
+                                    <i class="fa-solid fa-search text-orange-500 mr-2"></i>
+                                    BM25搜索（词汇匹配）
+                                </h4>
+                                <p class="text-sm text-gray-600">使用SQLite的FTS5（全文搜索）虚拟表，非常适合精确token匹配</p>
+                            </div>
+                        </div>
+                        
+                        <!-- 混合合并算法 -->
+                        <div class="bg-white rounded-lg p-4 border border-gray-200">
+                            <h4 class="font-bold text-gray-700 mb-2">混合合并算法</h4>
+                            <div class="flex items-center justify-between text-sm text-gray-600 mb-2">
+                                <span>向量搜索权重</span>
+                                <span>BM25搜索权重</span>
+                            </div>
+                            <div class="flex h-4 bg-gray-200 rounded-full overflow-hidden">
+                                <div class="bg-purple-500 w-[70%]"></div>
+                                <div class="bg-orange-500 w-[30%]"></div>
+                            </div>
+                            <p class="text-xs text-gray-500 mt-2">BM25分数归一化：将BM25排名（越低越好）转换为[0, 1]范围内的分数用于融合</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 自动内存刷新机制 -->
+                <div class="mt-8">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-4">自动内存刷新机制</h3>
+                    <div class="bg-gray-50 rounded-xl p-6 border border-gray-200">
+                        <div class="flex items-start">
+                            <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mr-6 flex-shrink-0">
+                                <i class="fa-solid fa-sync-alt text-2xl text-blue-600"></i>
+                            </div>
+                            <div class="flex-1">
+                                <p class="text-sm text-gray-600 mb-4">OpenClaw最创新的功能之一是上下文压缩前的自动内存刷新。当会话接近自动压缩时，系统触发一个静默的、智能化的轮次，提醒模型在上下文被压缩之前写入持久内存。</p>
+                                
+                                <div class="bg-white rounded-lg p-4 border border-gray-200">
+                                    <h4 class="font-bold text-gray-700 mb-2">触发条件配置</h4>
+                                    <pre class="text-xs text-gray-600 bg-gray-100 p-3 rounded overflow-x-auto"><code>{
+  "agents": {
+    "defaults": {
+      "compaction": {
+        "reserveTokensFloor": 20000,
+        "memoryFlush": {
+          "enabled": true,
+          "softThresholdTokens": 4000,
+          "systemPrompt": "会话接近压缩。立即存储持久内存。",
+          "prompt": "将任何持久笔记写入 memory/YYYY-MM-DD.md；如果无需存储则回复 NO_REPLY。"
+        }
+      }
+    }
+  }
+}</code></pre>
+                                </div>
+                                
+                                <div class="mt-4 text-sm text-gray-600">
+                                    <p class="font-medium">触发逻辑：</p>
+                                    <p>当 <code class="bg-gray-100 px-1 py-0.5 rounded text-xs">currentTokens >= contextWindow - reserveTokensFloor - softThresholdTokens</code> 时激活内存刷新。</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 模块结构解析 -->
+            <div class="card md:col-span-4 p-8">
+                <div class="absolute top-0 left-0 w-full h-full highlight-gradient-purple"></div>
+                <h2 class="text-3xl font-bold text-gray-800 mb-6 flex items-center">
+                    <i class="fa-solid fa-code-branch text-purple-500 mr-3"></i>
+                    模块结构解析
+                </h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- 核心模块概览 -->
+                    <div class="bg-gray-50 rounded-xl p-6 border border-gray-200">
+                        <h3 class="text-xl font-semibold text-gray-800 mb-4">核心模块概览</h3>
+                        <div class="bg-white rounded-lg p-4 border border-gray-200 font-mono text-sm text-gray-700 overflow-auto max-h-[400px]">
+                            <pre>openclaw/
+├── .agents/          # AI Agent 工作流配置
+├── .github/          # GitHub Actions CI/CD
+├── .pi/            # Pi Agent 配置
+├── apps/           # 客户端应用
+│  ├── macos/         # macOS 菜单栏应用 (Swift)
+│  ├── ios/          # iOS 节点应用 (Swift)
+│  └── android/        # Android 节点应用 (Kotlin)
+├── packages/         # 核心包 (monorepo)
+├── extensions/        # 扩展（94个扩展包）
+├── skills/          # 内置技能
+├── src/            # 主入口
+│  ├── agents/        # 智能体核心（~850文件）
+│  ├── auto-reply/    # 自动回复模块（~385文件）
+│  ├── tasks/         # 任务控制平面（44文件，~10000+行）
+│  ├── memory-host-sdk/# 内存主机SDK
+│  └── ...           # 其他模块
+└── ui/            # Web UI</pre>
+                        </div>
+                    </div>
+                    
+                    <!-- 主要模块详解 -->
+                    <div class="space-y-6">
+                        <!-- Agents模块 -->
+                        <div class="bg-gray-50 rounded-xl p-6 border border-gray-200">
+                            <h3 class="text-xl font-semibold text-gray-800 mb-3 flex items-center">
+                                <i class="fa-solid fa-robot text-purple-500 mr-2"></i>
+                                Agents模块 (src/agents/)
+                            </h3>
+                            <p class="text-sm text-gray-600 mb-3">OpenClaw的核心引擎，处理LLM智能体执行、工具定义和策略执行等功能。这是最大的模块，包含约850个文件，提供75+个工具。</p>
+                            
+                            <div class="bg-white rounded-lg p-3 border border-gray-200">
+                                <h4 class="font-semibold text-sm text-gray-700 mb-2">关键子系统</h4>
+                                <ul class="text-xs text-gray-500 space-y-1">
+                                    <li>• PI嵌入式运行器（Agent执行核心）</li>
+                                    <li>• 工具系统（pi-tools.ts, openclaw-tools.ts）</li>
+                                    <li>• 模型选择/认证/回退</li>
+                                    <li>• 系统提示词构建</li>
+                                    <li>• 沙箱管理</li>
+                                    <li>• 会话管理原语</li>
+                                </ul>
+                            </div>
+                        </div>
+                        
+                        <!-- Auto-reply模块 -->
+                        <div class="bg-gray-50 rounded-xl p-6 border border-gray-200">
+                            <h3 class="text-xl font-semibold text-gray-800 mb-3 flex items-center">
+                                <i class="fa-solid fa-reply text-blue-500 mr-2"></i>
+                                Auto-reply模块 (src/auto-reply/)
+                            </h3>
+                            <p class="text-sm text-gray-600 mb-3">作为消息处理管道位于通道和智能体之间，包含约385个文件，处理命令、指令、会话管理、模型路由、队列管理和回复传递。</p>
+                            
+                            <div class="bg-white rounded-lg p-3 border border-gray-200">
+                                <h4 class="font-semibold text-sm text-gray-700 mb-2">主要功能</h4>
+                                <ul class="text-xs text-gray-500 space-y-1">
+                                    <li>• 接收入站消息，决定是否/如何回复</li>
+                                    <li>• 管理回复队列，运行智能体</li>
+                                    <li>• 处理指令（斜杠命令、模型覆盖、思考模式）</li>
+                                    <li>• 处理流式/阻塞传递，将回复分发给通道</li>
+                                </ul>
+                            </div>
+                        </div>
+                        
+                        <!-- Tasks模块 -->
+                        <div class="bg-gray-50 rounded-xl p-6 border border-gray-200">
+                            <h3 class="text-xl font-semibold text-gray-800 mb-3 flex items-center">
+                                <i class="fa-solid fa-tasks text-green-500 mr-2"></i>
+                                Tasks模块 (src/tasks/)
+                            </h3>
+                            <p class="text-sm text-gray-600 mb-3">提供共享的后台任务控制平面，这是一个SQLite支持的注册表，统一ACP、子智能体、cron和CLI分离运行。</p>
+                            
+                            <div class="bg-white rounded-lg p-3 border border-gray-200">
+                                <h4 class="font-semibold text-sm text-gray-700 mb-2">关键文件</h4>
+                                <ul class="text-xs text-gray-500 space-y-1">
+                                    <li>• task-flow-registry.ts：核心注册表</li>
+                                    <li>• task-flow-registry.store.sqlite.ts：SQLite存储实现</li>
+                                    <li>• task-registry.ts：任务注册表</li>
+                                    <li>• task-executor.ts：任务执行器</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 任务执行流程 -->
+            <div class="card md:col-span-4 p-8">
+                <div class="absolute top-0 left-0 w-full h-full highlight-gradient-green"></div>
+                <h2 class="text-3xl font-bold text-gray-800 mb-6 flex items-center">
+                    <i class="fa-solid fa-cogs text-green-500 mr-3"></i>
+                    任务执行流程详解
+                </h2>
+                
+                <!-- 整体执行流程 -->
+                <div class="bg-gray-50 rounded-xl p-6 border border-gray-200 mb-8">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-4">整体执行流程</h3>
+                    <div class="flex items-center justify-between">
+                        <div class="flex flex-col items-center">
+                            <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-2">
+                                <i class="fa-solid fa-keyboard text-2xl text-green-600"></i>
+                            </div>
+                            <h4 class="font-bold text-sm text-gray-700">输入接收</h4>
+                        </div>
+                        
+                        <div class="flex-1 h-1 bg-gray-300 mx-4 relative">
+                            <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-4 h-4 bg-white border-2 border-green-500 rounded-full"></div>
+                        </div>
+                        
+                        <div class="flex flex-col items-center">
+                            <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mb-2">
+                                <i class="fa-solid fa-database text-2xl text-blue-600"></i>
+                            </div>
+                            <h4 class="font-bold text-sm text-gray-700">上下文组装</h4>
+                        </div>
+                        
+                        <div class="flex-1 h-1 bg-gray-300 mx-4 relative">
+                            <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-4 h-4 bg-white border-2 border-blue-500 rounded-full"></div>
+                        </div>
+                        
+                        <div class="flex flex-col items-center">
+                            <div class="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mb-2">
+                                <i class="fa-solid fa-brain text-2xl text-purple-600"></i>
+                            </div>
+                            <h4 class="font-bold text-sm text-gray-700">模型推理</h4>
+                        </div>
+                        
+                        <div class="flex-1 h-1 bg-gray-300 mx-4 relative">
+                            <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-4 h-4 bg-white border-2 border-purple-500 rounded-full"></div>
+                        </div>
+                        
+                        <div class="flex flex-col items-center">
+                            <div class="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mb-2">
+                                <i class="fa-solid fa-wrench text-2xl text-orange-600"></i>
+                            </div>
+                            <h4 class="font-bold text-sm text-gray-700">工具执行</h4>
+                        </div>
+                        
+                        <div class="flex-1 h-1 bg-gray-300 mx-4 relative">
+                            <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-4 h-4 bg-white border-2 border-orange-500 rounded-full"></div>
+                        </div>
+                        
+                        <div class="flex flex-col items-center">
+                            <div class="w-16 h-16 bg-pink-100 rounded-full flex items-center justify-center mb-2">
+                                <i class="fa-solid fa-file-alt text-2xl text-pink-600"></i>
+                            </div>
+                            <h4 class="font-bold text-sm text-gray-700">结果回填</h4>
+                        </div>
+                        
+                        <div class="flex-1 h-1 bg-gray-300 mx-4 relative">
+                            <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-4 h-4 bg-white border-2 border-pink-500 rounded-full"></div>
+                        </div>
+                        
+                        <div class="flex flex-col items-center">
+                            <div class="w-16 h-16 bg-teal-100 rounded-full flex items-center justify-center mb-2">
+                                <i class="fa-solid fa-share-alt text-2xl text-teal-600"></i>
+                            </div>
+                            <h4 class="font-bold text-sm text-gray-700">结果返回</h4>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 详细执行步骤 -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- 阶段1和2 -->
+                    <div class="space-y-6">
+                        <!-- 阶段1：输入接收与预处理 -->
+                        <div class="bg-gray-50 rounded-xl p-6 border border-gray-200">
+                            <h3 class="text-xl font-semibold text-gray-800 mb-4 flex items-center">
+                                <i class="fa-solid fa-keyboard text-green-500 mr-2"></i>
+                                阶段1：输入接收与预处理
+                            </h3>
+                            <div class="space-y-3">
+                                <div class="bg-white rounded-lg p-3 border border-gray-200">
+                                    <h4 class="font-bold text-sm text-gray-700">步骤1：消息接收</h4>
+                                    <p class="text-xs text-gray-500 mt-1">支持20+种通信渠道，每个渠道通过独立插件处理连接和消息收发</p>
+                                </div>
+                                <div class="bg-white rounded-lg p-3 border border-gray-200">
+                                    <h4 class="font-bold text-sm text-gray-700">步骤2：消息路由</h4>
+                                    <p class="text-xs text-gray-500 mt-1">通过路由绑定机制分发到目标智能体，采用确定性匹配，最具体的优先</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 阶段2：上下文组装 -->
+                        <div class="bg-gray-50 rounded-xl p-6 border border-gray-200">
+                            <h3 class="text-xl font-semibold text-gray-800 mb-4 flex items-center">
+                                <i class="fa-solid fa-database text-blue-500 mr-2"></i>
+                                阶段2：上下文组装
+                            </h3>
+                            <div class="space-y-3">
+                                <div class="bg-white rounded-lg p-3 border border-gray-200">
+                                    <h4 class="font-bold text-sm text-gray-700">步骤3-4：会话初始化与技能加载</h4>
+                                    <p class="text-xs text-gray-500 mt-1">RPC校验参数，解析会话，持久化元数据，解析并创建工作区，加载skills快照</p>
+                                </div>
+                                <div class="bg-white rounded-lg p-3 border border-gray-200">
+                                    <h4 class="font-bold text-sm text-gray-700">步骤5-6：系统提示词构建与上下文压缩</h4>
+                                    <p class="text-xs text-gray-500 mt-1">构建系统提示词，处理上下文压缩，触发自动内存刷新机制</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 阶段3和4 -->
+                    <div class="space-y-6">
+                        <!-- 阶段3：模型推理 -->
+                        <div class="bg-gray-50 rounded-xl p-6 border border-gray-200">
+                            <h3 class="text-xl font-semibold text-gray-800 mb-4 flex items-center">
+                                <i class="fa-solid fa-brain text-purple-500 mr-2"></i>
+                                阶段3：模型推理
+                            </h3>
+                            <div class="space-y-3">
+                                <div class="bg-white rounded-lg p-3 border border-gray-200">
+                                    <h4 class="font-bold text-sm text-gray-700">步骤7：模型选择与调用</h4>
+                                    <p class="text-xs text-gray-500 mt-1">解析模型及thinking/verbose默认值，调用runEmbeddedPiAgent，通过队列串行化运行</p>
+                                </div>
+                                <div class="bg-white rounded-lg p-3 border border-gray-200">
+                                    <h4 class="font-bold text-sm text-gray-700">步骤8：LLM推理过程</h4>
+                                    <p class="text-xs text-gray-500 mt-1">主智能体运行循环向LLM发送消息并处理响应，单次LLM调用尝试包含重试/故障转移机制</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 阶段4：工具执行 -->
+                        <div class="bg-gray-50 rounded-xl p-6 border border-gray-200">
+                            <h3 class="text-xl font-semibold text-gray-800 mb-4 flex items-center">
+                                <i class="fa-solid fa-wrench text-orange-500 mr-2"></i>
+                                阶段4：工具执行
+                            </h3>
+                            <div class="space-y-3">
+                                <div class="bg-white rounded-lg p-3 border border-gray-200">
+                                    <h4 class="font-bold text-sm text-gray-700">步骤9-10：工具调用决策与分类执行</h4>
+                                    <p class="text-xs text-gray-500 mt-1">LLM决定调用工具，通过工具注册表查找，分为SDK工具、OpenClaw工具和插件工具</p>
+                                </div>
+                                <div class="bg-white rounded-lg p-3 border border-gray-200">
+                                    <h4 class="font-bold text-sm text-gray-700">步骤11-12：工具策略评估与执行流程</h4>
+                                    <p class="text-xs text-gray-500 mt-1">调用工具策略评估，执行工具调用流程：权限检查、审批检查、沙盒决策、执行命令</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 阶段5和6 -->
+                    <div class="space-y-6">
+                        <!-- 阶段5：结果处理与反馈 -->
+                        <div class="bg-gray-50 rounded-xl p-6 border border-gray-200">
+                            <h3 class="text-xl font-semibold text-gray-800 mb-4 flex items-center">
+                                <i class="fa-solid fa-file-alt text-pink-500 mr-2"></i>
+                                阶段5：结果处理与反馈
+                            </h3>
+                            <div class="space-y-3">
+                                <div class="bg-white rounded-lg p-3 border border-gray-200">
+                                    <h4 class="font-bold text-sm text-gray-700">步骤13：流式输出处理</h4>
+                                    <p class="text-xs text-gray-500 mt-1">助手增量数据从pi-agent-core流式传出，块级流式输出可以在text_end或message_end时发出部分回复</p>
+                                </div>
+                                <div class="bg-white rounded-lg p-3 border border-gray-200">
+                                    <h4 class="font-bold text-sm text-gray-700">步骤14-15：结果整理与回复传递</h4>
+                                    <p class="text-xs text-gray-500 mt-1">组装最终输出，通过auto-reply模块的回复管道处理，最终通过相应的通道插件发送给用户</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 阶段6：状态持久化 -->
+                        <div class="bg-gray-50 rounded-xl p-6 border border-gray-200">
+                            <h3 class="text-xl font-semibold text-gray-800 mb-4 flex items-center">
+                                <i class="fa-solid fa-save text-teal-500 mr-2"></i>
+                                阶段6：状态持久化
+                            </h3>
+                            <div class="space-y-3">
+                                <div class="bg-white rounded-lg p-3 border border-gray-200">
+                                    <h4 class="font-bold text-sm text-gray-700">步骤16：会话状态保存</h4>
+                                    <p class="text-xs text-gray-500 mt-1">所有会话交互历史保存到~/.openclaw/agents/&lt;agentId&gt;/sessions目录</p>
+                                </div>
+                                <div class="bg-white rounded-lg p-3 border border-gray-200">
+                                    <h4 class="font-bold text-sm text-gray-700">步骤17：内存管理</h4>
+                                    <p class="text-xs text-gray-500 mt-1">每日日志自动追加到memory/YYYY-MM-DD.md，重要信息通过自动内存刷新机制保存到MEMORY.md</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 系统设计总结 -->
+            <div class="card md:col-span-4 p-8">
+                <div class="absolute top-0 left-0 w-full h-full highlight-gradient-blue"></div>
+                <h2 class="text-3xl font-bold text-gray-800 mb-6 flex items-center">
+                    <i class="fa-solid fa-lightbulb text-blue-500 mr-3"></i>
+                    系统设计总结与技术特点
+                </h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- 核心设计理念 -->
+                    <div class="bg-gray-50 rounded-xl p-6 border border-gray-200">
+                        <h3 class="text-xl font-semibold text-gray-800 mb-4">核心设计理念</h3>
+                        <div class="space-y-4">
+                            <div class="flex items-start">
+                                <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center mr-3 flex-shrink-0">
+                                    <i class="fa-solid fa-laptop-house text-blue-600"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-gray-700">本地优先 (Local-First)</h4>
+                                    <p class="text-sm text-gray-600">所有数据默认存储在用户本地设备，不依赖云端服务器，确保数据隐私和主权</p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-start">
+                                <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center mr-3 flex-shrink-0">
+                                    <i class="fa-solid fa-file-alt text-green-600"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-gray-700">文本驱动 (Text-Driven)</h4>
+                                    <p class="text-sm text-gray-600">使用Markdown文件作为配置和记忆的主要存储格式</p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-start">
+                                <div class="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center mr-3 flex-shrink-0">
+                                    <i class="fa-solid fa-project-diagram text-purple-600"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-gray-700">事件编排 (Event-Orchestrated)</h4>
+                                    <p class="text-sm text-gray-600">基于事件驱动的架构，支持灵活的工作流编排</p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-start">
+                                <div class="w-10 h-10 bg-orange-100 rounded-full flex items-center justify-center mr-3 flex-shrink-0">
+                                    <i class="fa-solid fa-puzzle-piece text-orange-600"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-gray-700">插件化 (Plugin-Based)</h4>
+                                    <p class="text-sm text-gray-600">通过插件架构实现功能扩展，支持94+个扩展包</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 关键技术创新 -->
+                    <div class="bg-gray-50 rounded-xl p-6 border border-gray-200">
+                        <h3 class="text-xl font-semibold text-gray-800 mb-4">关键技术创新</h3>
+                        <div class="space-y-4">
+                            <div class="bg-white rounded-lg p-4 border border-gray-200">
+                                <h4 class="font-bold text-gray-700 mb-2 flex items-center">
+                                    <i class="fa-solid fa-layer-group text-blue-500 mr-2"></i>
+                                    车道式队列设计
+                                </h4>
+                                <p class="text-sm text-gray-600">网关层采用车道式队列设计，实现高效的并发处理</p>
+                            </div>
+                            
+                            <div class="bg-white rounded-lg p-4 border border-gray-200">
+                                <h4 class="font-bold text-gray-700 mb-2 flex items-center">
+                                    <i class="fa-solid fa-search text-green-500 mr-2"></i>
+                                    混合内存搜索
+                                </h4>
+                                <p class="text-sm text-gray-600">结合BM25和向量搜索，提供语义和词汇匹配的平衡</p>
+                            </div>
+                            
+                            <div class="bg-white rounded-lg p-4 border border-gray-200">
+                                <h4 class="font-bold text-gray-700 mb-2 flex items-center">
+                                    <i class="fa-solid fa-sync-alt text-purple-500 mr-2"></i>
+                                    自动内存刷新
+                                </h4>
+                                <p class="text-sm text-gray-600">上下文压缩前自动触发内存持久化，防止重要信息丢失</p>
+                            </div>
+                            
+                            <div class="bg-white rounded-lg p-4 border border-gray-200">
+                                <h4 class="font-bold text-gray-700 mb-2 flex items-center">
+                                    <i class="fa-solid fa-project-diagram text-orange-500 mr-2"></i>
+                                    运行时任务图
+                                </h4>
+                                <p class="text-sm text-gray-600">使用运行时可变依赖图，支持动态任务调整和错误恢复</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 架构优势与适用性 -->
+                <div class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- 架构优势 -->
+                    <div class="bg-gray-50 rounded-xl p-6 border border-gray-200">
+                        <h3 class="text-xl font-semibold text-gray-800 mb-4">架构优势</h3>
+                        <ul class="space-y-2">
+                            <li class="flex items-start">
+                                <i class="fa-solid fa-check-circle text-green-500 mt-1 mr-2"></i>
+                                <span class="text-sm text-gray-600"><strong>高度可扩展性</strong>：通过插件架构支持功能的无限扩展</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fa-solid fa-check-circle text-green-500 mt-1 mr-2"></i>
+                                <span class="text-sm text-gray-600"><strong>强大的协作能力</strong>：支持多Agent协作和复杂任务编排</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fa-solid fa-check-circle text-green-500 mt-1 mr-2"></i>
+                                <span class="text-sm text-gray-600"><strong>灵活的路由机制</strong>：支持20+种通信渠道和智能路由策略</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fa-solid fa-check-circle text-green-500 mt-1 mr-2"></i>
+                                <span class="text-sm text-gray-600"><strong>完善的安全机制</strong>：包括沙箱隔离、权限控制、审计日志等</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fa-solid fa-check-circle text-green-500 mt-1 mr-2"></i>
+                                <span class="text-sm text-gray-600"><strong>优异的性能表现</strong>：通过优先级调度和并发控制确保响应速度</span>
+                            </li>
+                        </ul>
+                    </div>
+                    
+                    <!-- 未来发展方向 -->
+                    <div class="bg-gray-50 rounded-xl p-6 border border-gray-200">
+                        <h3 class="text-xl font-semibold text-gray-800 mb-4">未来发展方向</h3>
+                        <ul class="space-y-2">
+                            <li class="flex items-start">
+                                <i class="fa-solid fa-arrow-right text-blue-500 mt-1 mr-2"></i>
+                                <span class="text-sm text-gray-600">支持更多的通信渠道和设备类型</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fa-solid fa-arrow-right text-blue-500 mt-1 mr-2"></i>
+                                <span class="text-sm text-gray-600">增强的多Agent协作协议和经济模型</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fa-solid fa-arrow-right text-blue-500 mt-1 mr-2"></i>
+                                <span class="text-sm text-gray-600">更智能的任务分解和资源调度算法</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fa-solid fa-arrow-right text-blue-500 mt-1 mr-2"></i>
+                                <span class="text-sm text-gray-600">扩展的内存管理能力，包括图数据库支持</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fa-solid fa-arrow-right text-blue-500 mt-1 mr-2"></i>
+                                <span class="text-sm text-gray-600">集成更多的AI模型和工具提供商</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
